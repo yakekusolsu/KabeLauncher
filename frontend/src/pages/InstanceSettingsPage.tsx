@@ -56,6 +56,7 @@ import { AdaptiveSelectPopover } from "@/components/AdaptivePopover";
 import { BalancedTabList } from "@/components/BalancedTabList";
 import { ModpackExportModal } from "@/components/ModpackExportModal";
 import { PlayerOptionsModal } from "@/components/PlayerOptionsModal";
+import { KabeHudSettingsModal } from "@/components/KabeHudSettingsModal";
 type RestoreConflictDiffField = {
   key: string;
   label: string;
@@ -214,10 +215,11 @@ const getScopeDisplayLabel = (
     : String(fallbackLabel || "").trim() || "-";
 
 export default function InstanceSettingsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const vs = useInstanceSettings();
   const [modpackExportOpen, setModpackExportOpen] = useState(false);
   const [playerOptionsOpen, setPlayerOptionsOpen] = useState(false);
+  const [kabeHudOpen, setKabeHudOpen] = useState(false);
   const pkgProgress = usePackageTaskProgress();
   const currentLLVersionText =
     vs.currentLLVersion ||
@@ -852,6 +854,26 @@ export default function InstanceSettingsPage() {
                     isUWP={vs.isUWP}
                     onClose={() => setPlayerOptionsOpen(false)}
                   />
+
+                  <Separator className="bg-surface-tertiary/50" />
+
+                  <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div className="flex flex-col gap-1 max-w-2xl">
+                      <p className="font-medium text-foreground">Java HUD</p>
+                      <p className="text-sm text-muted">
+                        {t("kabeHud.section", { defaultValue: i18n.language.startsWith("ja")
+                          ? "導入済みの KabeJavaUI の表示を設定します。"
+                          : "Configure the installed KabeJavaUI mod." })}
+                      </p>
+                    </div>
+                    <Button isDisabled={!vs.targetName || vs.loading}
+                      onPress={() => setKabeHudOpen(true)} variant="secondary"
+                      className={cn("rounded-full", "font-medium", "shrink-0")}>
+                      {t("kabeHud.open", { defaultValue: i18n.language.startsWith("ja") ? "HUD 設定" : "HUD settings" })}
+                    </Button>
+                  </section>
+                  <KabeHudSettingsModal isOpen={kabeHudOpen} instanceName={vs.targetName}
+                    onClose={() => setKabeHudOpen(false)} />
 
                   <Separator className="bg-surface-tertiary/50" />
 
