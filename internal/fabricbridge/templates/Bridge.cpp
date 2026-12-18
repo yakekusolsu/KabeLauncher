@@ -1,4 +1,5 @@
 #include "Generated.h"
+#include "BridgeAPI.h"
 #include "ll/api/Versions.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/input/KeyInputEvent.h"
@@ -9,11 +10,10 @@
 #include "ll/api/service/TargetedBedrock.h"
 #include "mc/client/game/ClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
-#include "mc/client/gui/TextMeasureData.h"
-#include "mc/client/gui/CaretMeasureData.h"
-#include "mc/deps/input/RectangleArea.h"
+#include "mc/deps/input/MouseAction.h"
 #include <nlohmann/json.hpp>
 #include <array>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -22,10 +22,9 @@
 
 namespace kabe::bridge {
 using Clock = std::chrono::steady_clock;
-struct Style { int x, y, scale; std::string color; bool enabled; };
 class Bridge {
   ll::mod::NativeMod* mod_{};
-  std::array<Style, kFeatureCount> styles_{};
+  std::array<api::Style, kFeatureCount> styles_{};
   std::array<std::atomic<bool>, 4> keys_{};
   std::atomic<int> clicks_{0};
   int cps_{0}, fps_{0}, frames_{0};
@@ -34,18 +33,6 @@ class Bridge {
   std::shared_ptr<ll::event::Listener<ll::event::KeyInputEvent>> key_;
   std::shared_ptr<ll::event::Listener<ll::event::MouseInputEvent>> mouse_;
 
-  static mce::Color color(std::string const& hex) {
-    unsigned v = static_cast<unsigned>(std::stoul(hex.substr(1), nullptr, 16));
-    return mce::Color((v >> 16) & 255, (v >> 8) & 255, v & 255);
-  }
-  void draw(ll::event::BeforeUIRenderEvent& ev, Style const& s, std::string value) {
-    auto& ui = ev.uiRenderContext();
-    // These POD layouts and drawDebugText are present in the pinned client SDK.
-    RectangleArea rect{float(s.x), float(s.x + 360), float(s.y), float(s.y + 20 * s.scale)};
-    TextMeasureData measure{float(s.scale), 0.0f, true, false, false, ui::TextAlignment::Left};
-    CaretMeasureData caret{0, false};
-    ui.drawDebugText(rect, std::move(value), color(s.color), 1.0f, ui::TextAlignment::Left, measure, caret);
-  }
   void onRender(ll::event::BeforeUIRenderEvent& ev) {
     auto client = ll::service::getClientInstance();
     if (!client || !client->getLocalPlayer()) return;
@@ -69,7 +56,7 @@ class Bridge {
         break;
       case Kind::CPS: text = "CPS " + std::to_string(cps_); break;
       }
-      draw(ev, s, std::move(text));
+      api::drawText(ev, s, std::move(text));
     }
   }
 public:
@@ -77,7 +64,7 @@ public:
   bool load() {
     mod_ = ll::mod::NativeMod::current().get();
     auto const v = ll::getGameVersion();
-    if (v.major != 26 || v.minor != 60 || v.patch != 5) {
+    if (!api::supportedGame()) {
       mod_->getLogger().error("Kabe Fabric Bridge supports Minecraft 1.26.60.5 only; found {}", v.to_string());
       return false;
     }
@@ -91,7 +78,8 @@ public:
         if (f.at("kind").get<std::string>() != kFeatures[i].name) return false;
         auto x=f.at("x").get<int>(), y=f.at("y").get<int>(), scale=f.at("scale").get<int>();
         auto c=f.at("color").get<std::string>();
-        if (x<0 || x>4096 || y<0 || y>4096 || scale<1 || scale>4 || c.size()!=7 || c[0]!='#') return false;
+        if (x<0 || x>4096 || y<0 || y>4096 || scale<1 || scale>4 || c.size()!=7 || c[0]!='#' ||
+            !std::all_of(c.begin()+1,c.end(),[](char ch){return (ch>='0'&&ch<='9')||(ch>='a'&&ch<='f')||(ch>='A'&&ch<='F');})) return false;
         styles_[i]={x,y,scale,c,f.value("enabled",true)};
       }
     } catch (std::exception const& e) { mod_->getLogger().error("Invalid bridge config: {}", e.what()); return false; }
@@ -106,7 +94,7 @@ public:
       for (int i=0;i<4;i++) if (code==codes[i]) keys_[i]=e.isDown();
     });
     mouse_=bus.emplaceListener<ll::event::MouseInputEvent>([this](auto& e){
-      if (e.actionButtonId()==1 && e.buttonData()!=0) clicks_++;
+      if (e.actionButtonId()==MouseAction::ActionLeft && e.buttonData()==MouseAction::DataDown) clicks_++;
     });
     return render_ && key_ && mouse_;
   }

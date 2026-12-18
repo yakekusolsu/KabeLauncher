@@ -65,9 +65,15 @@ func TestParseGeneratePackage(t *testing.T) {
 	if p.Report.Status != "自動移植対応" || len(p.IR.Features) != 4 || len(p.Report.Assets) != 1 {
 		t.Fatalf("bad report: %+v", p.Report)
 	}
+	if len(p.Report.Entrypoints) != 1 || p.Report.Entrypoints[0] != "client: example.Sample" {
+		t.Fatalf("entrypoints: %+v", p.Report.Entrypoints)
+	}
 	dir := filepath.Join(t.TempDir(), "generated")
 	if e = Generate(p, dir); e != nil {
 		t.Fatal(e)
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "xmake-repo", "packages", "l", "levilamina", "versions", "versions.txt")); err != nil || !strings.Contains(string(b), "26.60.14") {
+		t.Fatalf("SDK pin missing: %v", err)
 	}
 	b, e := os.ReadFile(filepath.Join(dir, "Generated.h"))
 	if e != nil || !strings.Contains(string(b), "Kind::Coordinates") {
@@ -83,6 +89,30 @@ func TestParseGeneratePackage(t *testing.T) {
 	}
 	if _, e = Package(dir); e == nil {
 		t.Fatal("packaged without a DLL")
+	}
+	if e = os.MkdirAll(filepath.Join(dir, "dist"), 0755); e != nil {
+		t.Fatal(e)
+	}
+	if e = os.WriteFile(filepath.Join(dir, "dist", "KabeFabricBridge.dll"), []byte("test DLL"), 0644); e != nil {
+		t.Fatal(e)
+	}
+	archive, e := Package(dir)
+	if e != nil {
+		t.Fatal(e)
+	}
+	z, e := zip.OpenReader(archive)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer z.Close()
+	seen := map[string]bool{}
+	for _, entry := range z.File {
+		seen[entry.Name] = true
+	}
+	for _, name := range []string{"KabeFabricBridge.dll", "manifest.json", "config/bridge.json", "Bridge.cpp", "BridgeAPI.h", "COPYING"} {
+		if !seen[name] {
+			t.Fatalf("package lacks %s", name)
+		}
 	}
 }
 func TestUnsafeArchives(t *testing.T) {
@@ -132,5 +162,19 @@ func TestUnknownFeatureRejected(t *testing.T) {
 	files["kabe.bridge.json"] = `{"schema":1,"modId":"samplehud","features":[{"kind":"inventory","x":1,"y":1,"scale":1,"color":"#FFFFFF"}]}`
 	if _, e := Analyze(jar(t, files)); e == nil {
 		t.Fatal("unknown feature accepted")
+	}
+}
+
+func TestManualDeclarationRequiresKnownLicense(t *testing.T) {
+	files := fixture()
+	delete(files, "kabe.bridge.json")
+	feature := []Feature{{Kind: "fps", X: 8, Y: 8, Scale: 1, Color: "#FFFFFF"}}
+	p, err := PrepareManual(jar(t, files), feature)
+	if err != nil || p.Report.Status != "一部移植対応" || len(p.IR.Features) != 1 {
+		t.Fatalf("manual preview: %+v, %v", p, err)
+	}
+	files["fabric.mod.json"] = `{"id":"samplehud","version":"1","license":"All Rights Reserved"}`
+	if _, err := PrepareManual(jar(t, files), feature); err == nil {
+		t.Fatal("unknown license accepted")
 	}
 }

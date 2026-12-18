@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/liteldev/LeviLauncher/internal/apppath"
 	"github.com/liteldev/LeviLauncher/internal/fabricbridge"
 	"github.com/liteldev/LeviLauncher/internal/mcservice"
 	"github.com/liteldev/LeviLauncher/internal/mods"
@@ -40,7 +41,11 @@ func (s *FabricBridgeService) AnalyzeJar(path string) (fabricbridge.Plan, error)
 	return fabricbridge.Prepare(path)
 }
 func (s *FabricBridgeService) InspectJar(path string) (fabricbridge.Report, error) {
-	return fabricbridge.Analyze(path)
+	r, err := fabricbridge.Analyze(path)
+	if err != nil {
+		return fabricbridge.Report{Status: "判定不能", Reasons: []string{err.Error()}}, nil
+	}
+	return r, nil
 }
 func (s *FabricBridgeService) PreviewJar(path string, manual []fabricbridge.Feature) (fabricbridge.Plan, error) {
 	if len(manual) > 0 {
@@ -117,7 +122,11 @@ func (s *FabricBridgeService) Install(instance, id string, overwrite bool) error
 		return errors.New("この起動セッションのビルド成果物がありません")
 	}
 	meta := mcservice.GetVersionMeta(instance)
-	if meta.Name != instance || meta.GameVersion != fabricbridge.TargetGame || versions.NormalizePackageType(meta.PackageType) != "gdk" {
+	root, err := apppath.InstancesDir()
+	if err != nil || instance == "" || instance == "." || instance == ".." || strings.ContainsAny(instance, `/\:`) {
+		return errors.New("インスタンス名が不正です")
+	}
+	if meta.Name != instance || meta.GameVersion != fabricbridge.TargetGame || versions.DetectPackageType(filepath.Join(root, instance), meta) != "gdk" {
 		return errors.New("Minecraft 1.26.60.5 GDK のインスタンスのみ導入できます")
 	}
 	data, e := os.ReadFile(b.PackagePath)

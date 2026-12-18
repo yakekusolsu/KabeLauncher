@@ -113,7 +113,7 @@ func Generate(p Plan, dir string) error {
 			_ = os.RemoveAll(dir)
 		}
 	}()
-	files := []string{"Bridge.cpp", "xmake.lua", "xmake-repo/packages/l/levilamina/xmake.lua", "COPYING"}
+	files := []string{"Bridge.cpp", "BridgeAPI.h", "xmake.lua", "xmake-repo/packages/l/levilamina/xmake.lua", "xmake-repo/packages/l/levilamina/versions/versions.txt", "COPYING"}
 	for _, name := range files {
 		b, e := templateFiles.ReadFile("templates/" + name)
 		if e != nil {
@@ -193,7 +193,7 @@ func Package(dir string) (string, error) {
 	}
 	defer f.Close()
 	z := zip.NewWriter(f)
-	files := []string{"KabeFabricBridge.dll", "manifest.json", "config/bridge.json", "NOTICE.txt", "COPYING", "Bridge.cpp", "Generated.h", "xmake.lua", "xmake-repo/packages/l/levilamina/xmake.lua"}
+	files := []string{"KabeFabricBridge.dll", "manifest.json", "config/bridge.json", "NOTICE.txt", "COPYING", "Bridge.cpp", "BridgeAPI.h", "Generated.h", "xmake.lua", "xmake-repo/packages/l/levilamina/xmake.lua", "xmake-repo/packages/l/levilamina/versions/versions.txt"}
 	if _, err := os.Stat(filepath.Join(dir, "SOURCE_LICENSE.txt")); err == nil {
 		files = append(files, "SOURCE_LICENSE.txt")
 	}

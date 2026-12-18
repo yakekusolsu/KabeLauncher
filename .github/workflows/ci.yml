@@ -148,6 +148,16 @@ jobs:
           xmake f -p windows -a x64 -m release -y -vD
           xmake -y -vD
           test -f dist/KabeFabricBridge.dll
+      - name: Show Bridge SDK build log on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          $logs = Get-ChildItem "$env:LOCALAPPDATA\.xmake\cache\packages" -Recurse -Filter install.txt -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'levilamina' }
+          foreach ($log in $logs) {
+            Write-Host "Dependency log: $($log.FullName)"
+            Get-Content $log.FullName -Tail 160
+          }
       - name: Package generated Mod
         shell: bash
         run: go run ./cmd/kabe-fabric-bridge package "$RUNNER_TEMP/KabeBridge"

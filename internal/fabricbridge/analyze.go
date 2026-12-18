@@ -164,8 +164,27 @@ func Analyze(file string) (Report, error) {
 		}
 	}
 	sort.Strings(out.Dependencies)
-	for k := range out.Manifest.Entrypoints {
-		out.Entrypoints = append(out.Entrypoints, k)
+	for k, raw := range out.Manifest.Entrypoints {
+		var entries []json.RawMessage
+		if json.Unmarshal(raw, &entries) != nil {
+			out.Entrypoints = append(out.Entrypoints, k+": "+stringValue(raw))
+			continue
+		}
+		for _, entry := range entries {
+			var value string
+			if json.Unmarshal(entry, &value) != nil {
+				var object struct {
+					Value string `json:"value"`
+				}
+				if json.Unmarshal(entry, &object) == nil {
+					value = object.Value
+				}
+			}
+			if value == "" {
+				value = "(不明なエントリ形式)"
+			}
+			out.Entrypoints = append(out.Entrypoints, k+": "+value)
+		}
 	}
 	sort.Strings(out.Entrypoints)
 	for _, raw := range out.Manifest.Mixins {
@@ -296,6 +315,13 @@ func classify(r *Report) {
 	}
 	if r.Reflection {
 		r.Unsupported = append(r.Unsupported, "リフレクション / MethodHandle")
+	}
+	for _, ref := range r.APIReferences {
+		if strings.HasPrefix(ref, "net/fabricmc/") || strings.HasPrefix(ref, "net/minecraft/") {
+			if len(r.Unsupported) < 24 {
+				r.Unsupported = append(r.Unsupported, "Java API: "+ref)
+			}
+		}
 	}
 	if len(r.Dependencies) > 0 {
 		r.Reasons = append(r.Reasons, "依存 Mod の充足は別途確認が必要: "+strings.Join(r.Dependencies, ", "))

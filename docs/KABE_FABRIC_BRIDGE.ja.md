@@ -14,6 +14,8 @@
 
 実装した HUD は座標、FPS、W/A/S/D キー状態、左クリック CPS です。位置、文字サイズ、色、表示の有無を `config/bridge.json` で設定できます。生成した C++ は LeviLamina 26.60.14 クライアントの `BeforeUIRenderEvent`、`KeyInputEvent`、`MouseInputEvent`、`getClientInstance`、`drawDebugText` を使用します。設定ファイルの読み込み、ライフサイクル、ログ、ゲームバージョンチェックも実装しています。
 
+共通の `BridgeAPI.h` に対応バージョン判定と HUD 描画をまとめ、生成 Mod にソースと GPLv3 の `COPYING` を同梱します。FPS は UI 描画イベントの回数から計算する暫定値です。シーンによって実フレームレートと異なる可能性があります。
+
 **対応ゲーム:** Windows x64 GDK 版 Minecraft **1.26.60.5** と LeviLamina **26.60.14** の組合せに限定します。UWP、他のゲームバージョン、Android、サーバー版では導入を止めます。描画が HUD の上に重なるか、入力コードが期待通りかは Windows 実機の確認が必要です。現時点でゲーム内動作を保証しません。
 
 ### 未対応
