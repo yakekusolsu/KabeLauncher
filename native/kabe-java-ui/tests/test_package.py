@@ -1,3 +1,4 @@
+import itertools
 import importlib.util
 import json
 from pathlib import Path
@@ -36,6 +37,42 @@ class PackageTests(unittest.TestCase):
                 for name in archive.namelist():
                     if name.endswith(".json"):
                         json.loads(archive.read(name))
+
+    def test_all_setting_combinations(self):
+        for numbers, style, layout in itertools.product(
+                (False, True), ("classic", "vanilla"), ("java", "bedrock")):
+            settings = {
+                "show_hotbar_numbers": numbers,
+                "selection_style": style,
+                "inventory_layout": layout,
+            }
+            with self.subTest(settings=settings), tempfile.TemporaryDirectory() as tmp:
+                pack = Path(tmp) / "pack"
+                module.generate_pack(pack, settings)
+                hud_path = pack / "ui" / "hud_screen.json"
+                self.assertEqual(hud_path.exists(), numbers or style == "classic")
+                if hud_path.exists():
+                    hud = json.loads(hud_path.read_text(encoding="utf-8"))
+                    self.assertEqual("hotbar_grid_frame" in hud, numbers)
+                    self.assertEqual("hotbar_slot_selected_image" in hud, style == "classic")
+                self.assertEqual((pack / "textures/kabe_java_ui/selected.png").exists(), style == "classic")
+                self.assertEqual((pack / "ui/inventory_screen.json").exists(), layout == "java")
+                self.assertTrue((pack / "manifest.json").is_file())
+
+    def test_invalid_settings(self):
+        for value in ([], {"show_hotbar_numbers": 1}, {"selection_style": "other"},
+                      {"inventory_layout": "other"}, {"unknown": True}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                module.validate_settings(value)
+
+    def test_nonempty_preview_is_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            marker = pack / "keep.txt"
+            marker.write_text("keep", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                module.generate_pack(pack)
+            self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
 
     def test_missing_dll_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
