@@ -33,6 +33,8 @@ export default function ModBrowserPage() {
   const [action, setAction] = useState("");
   const seq = useRef(0);
 
+  useEffect(() => () => { void CancelSearch(); }, []);
+
   useEffect(() => {
     let live = true;
     setCategories([]);
@@ -50,7 +52,7 @@ export default function ModBrowserPage() {
       } catch (e) { if (current === seq.current) { setItems([]); setError(messageOf(e)); } }
       finally { if (current === seq.current) setBusy(false); }
     }, query ? 350 : 0);
-    return () => { window.clearTimeout(timer); void CancelSearch(); };
+    return () => { window.clearTimeout(timer); };
   }, [source, query, sort, category, version, loader, environment, page]);
 
   const openDetail = async (item: Item) => {
