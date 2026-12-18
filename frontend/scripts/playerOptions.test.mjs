@@ -38,3 +38,15 @@ test("filter matches keys and values", () => {
   assert.deepEqual(plain(m.filterOptions(original, "STEVE")), [original[1]]);
   assert.equal(m.filterOptions(original, " ").length, 2);
 });
+
+const java = loadUtility("../src/utils/javaStyleOptions.ts");
+
+test("Java field of view presets stage only supported existing options", () => {
+  assert.deepEqual(plain(java.JAVA_STYLE_FOV_PRESETS.map((preset) => preset.degrees)), [70, 90]);
+  const options = [{ key: "gfx_field_of_view", value: "60" }];
+  assert.deepEqual(plain(java.javaStyleFovChange(options, 70)), { gfx_field_of_view: "70" });
+  assert.deepEqual(plain(java.javaStyleFovChange(options, 90)), { gfx_field_of_view: "90" });
+  assert.deepEqual(plain(java.javaStyleFovChange(options, 999)), {});
+  assert.deepEqual(plain(java.javaStyleFovChange([], 70)), {});
+  assert.equal(options[0].value, "60");
+});
