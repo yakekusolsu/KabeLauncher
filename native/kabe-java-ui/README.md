@@ -1,0 +1,50 @@
+# Kabe Java UI
+
+壁ランチャー向けの Windows Bedrock クライアント用 LeviLamina ネイティブ Mod です。
+
+## 変更内容
+
+- ホットバーに 1〜9 の番号を表示し、選択枠を独自のピクセル枠に変更します。
+- サバイバルインベントリの 2×2 クラフト欄を右上に配置します。
+- アイテム移動、装備、クラフト、体力、経験値の処理はゲーム標準のものを使用します。
+
+UI は Mod に同梱するリソースパックの JSON UI と画像で実装しています。ビヘイビアーパックやサーバーへの導入は不要です。番号は固定表示で、キー設定の変更には追従しません。タッチ・ゲームパッド向けの最適化は対象外です。
+
+## ビルド
+
+Windows x64、Visual Studio の C++ ビルド環境、clang-cl、xmake、Python 3 を用意します。LeviLamina SDK とゲームに互換性のあるバージョンを使用してください。必要に応じて xmake.lua の levilamina 依存バージョンを固定してください。
+
+```powershell
+cd native/kabe-java-ui
+xmake f -p windows -a x64 -m release
+xmake build
+python tools/package.py --dll <生成されたKabeJavaUI.dllのパス> --mcmod dist/KabeJavaUI.mcmod
+```
+
+生成した .mcmod を壁ランチャーからインポートし、対応する LeviLamina クライアントで起動します。パッケージには DLL、manifest.json、resource_packs/KabeJavaUI が含まれます。Mod を無効化して再起動すると UI 変更も無効になります。
+
+## 開発と検証
+
+```sh
+python tools/package.py --preview /tmp/kabe-java-ui-pack
+python -m unittest discover -s tests -v
+```
+
+プレビュー出力は UI アセットの確認用です。自動テストは JSON、番号、PNG ヘッダー、パッケージ構造を検証します。Windows での DLL ビルドとゲーム内表示の検証は別途必要です。
+
+実機では以下を確認してください。
+
+1. LeviLamina のログに KabeJavaUI の読み込みが出ること。
+2. サバイバルで 9 枠の番号と選択枠が重ならずに表示されること。
+3. インベントリの装備・オフハンド・2×2 クラフト操作ができること。
+4. レシピブック、UI スケール、画面解像度を変えて表示を確認すること。
+5. 他の UI リソースパックや Realm 接続時に競合がないこと。
+
+Bedrock の UI 定義はバージョンによって変わります。更新後は hud.hotbar_grid_frame、hud.hotbar_slot_selected_image、crafting.crafting_panel_2x2 の存在と構造を確認してください。インベントリの完全な Java 版再現やキー入力の再割り当ては未実装です。
+
+## 参考
+
+- https://github.com/LiteLDev/levilamina-mod-template
+- https://github.com/Mojang/bedrock-samples
+- https://levimc.org/LeviLamina/api_reference/mod/
+- https://wiki.bedrock.dev/json-ui/json-ui-intro
