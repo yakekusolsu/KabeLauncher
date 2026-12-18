@@ -125,7 +125,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     : "text-muted dark:text-zinc-400"
                 }`}
               >
-                {pathnames.length === 0 ? "LeviLauncher" : t("nav.home")}
+                {pathnames.length === 0 ? "壁ランチャー" : t("nav.home")}
               </span>
             ) : (
               <Link
@@ -140,7 +140,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     : "text-muted dark:text-zinc-400 hover:text-foreground dark:hover:text-zinc-200"
                 }`}
               >
-                {pathnames.length === 0 ? "LeviLauncher" : t("nav.home")}
+                {pathnames.length === 0 ? "壁ランチャー" : t("nav.home")}
               </Link>
             )}
             {pathnames.map((_, index) => {
