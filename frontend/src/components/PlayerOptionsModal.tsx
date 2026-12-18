@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Input, Label, ListBox, Select, Spinner, TextField, toast } from "@heroui/react";
 import { FiPlus, FiSliders, FiTrash2 } from "react-icons/fi";
+import { JAVA_STYLE_FOV_PRESETS, javaStyleFovChange } from "@/utils/javaStyleOptions";
 import {
   GetContentRoots,
   GetPlayerOptions,
@@ -171,6 +172,32 @@ export const PlayerOptionsModal: React.FC<PlayerOptionsModalProps> = ({ isOpen, 
         ) : null}
 
         {path ? <p className="truncate font-mono text-[11px] text-muted" title={path}>{path}</p> : null}
+
+        {options.some((option) => option.key === "gfx_field_of_view") && (
+          <section className="flex flex-col gap-2 rounded-xl border border-border p-3">
+            <h3 className="font-semibold">{t("kabe.javaFovTitle", { defaultValue: "Java-style field of view" })}</h3>
+            <p className="text-sm text-muted">
+              {t("kabe.javaFovHelp", { defaultValue: "Stage a field of view, then save. Close Minecraft before saving." })}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {JAVA_STYLE_FOV_PRESETS.map((preset) => (
+                <Button
+                  key={preset.id}
+                  size="sm"
+                  variant="secondary"
+                  isDisabled={loading || saving}
+                  onPress={() => {
+                    const patch = javaStyleFovChange(options, preset.degrees);
+                    setEdited((previous) => ({ ...previous, ...patch }));
+                    setQuery("gfx_field_of_view");
+                  }}
+                >
+                  {preset.degrees}°
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
 
         <TextField aria-label={t("playerOptions.search")} value={query} onChange={setQuery}>
           <Input placeholder={t("playerOptions.search")} className={inputClass} />
