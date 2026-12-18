@@ -23,6 +23,22 @@ python tools/package.py --dll <生成されたKabeJavaUI.dllのパス> --mcmod d
 
 生成した .mcmod を壁ランチャーからインポートし、対応する LeviLamina クライアントで起動します。パッケージには DLL、manifest.json、resource_packs/KabeJavaUI が含まれます。Mod を無効化して再起動すると UI 変更も無効になります。
 
+## 表示設定
+
+パッケージ生成時に `--config settings.example.json` を指定すると、JSON で表示を変更できます。省略時は従来の Java 風設定になります。
+
+| 設定 | 値 |
+| --- | --- |
+| `show_hotbar_numbers` | `true` / `false` |
+| `selection_style` | `classic` / `vanilla` |
+| `inventory_layout` | `java` / `bedrock` |
+
+```powershell
+python tools/package.py --config settings.example.json --dll <DLLのパス> --mcmod dist/KabeJavaUI.mcmod
+```
+
+設定を変えた場合は .mcmod を再生成してインポートし直してください。ゲーム内の設定画面からの切り替えには未対応です。未知の設定や不正な値はエラーになります。
+
 ## 開発と検証
 
 ```sh
