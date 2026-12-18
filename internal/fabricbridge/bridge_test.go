@@ -9,6 +9,22 @@ import (
 	"testing"
 )
 
+func TestClassReferencesExcludeStringLiterals(t *testing.T) {
+	b := []byte{0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 61, 0, 4}
+	putString := func(s string) { b = append(b, 1, byte(len(s)>>8), byte(len(s))); b = append(b, []byte(s)...) }
+	putString("net/fabricmc/fake/StringOnly")                                  // CP index 1, no Class entry
+	putString("net/fabricmc/fabric/api/client/rendering/v1/HudRenderCallback") // index 2
+	b = append(b, 7, 0, 2)                                                     // CP index 3 references index 2
+	refs := map[string]bool{}
+	scanClass(b, refs)
+	if refs["net/fabricmc/fake/StringOnly"] || !refs["net/fabricmc/fabric/api/client/rendering/v1/HudRenderCallback"] {
+		t.Fatalf("references: %+v", refs)
+	}
+	if len(refs) != 1 {
+		t.Fatalf("unexpected references: %+v", refs)
+	}
+}
+
 func jar(t *testing.T, files map[string]string) string {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "test.jar")

@@ -77,6 +77,11 @@ func Analyze(file string) (Report, error) {
 	refs := map[string]bool{}
 	for _, f := range z.File {
 		name := f.Name
+		for _, c := range name {
+			if c < 32 || c == 127 {
+				return out, fmt.Errorf("制御文字を含む JAR パス: %q", name)
+			}
+		}
 		if name == "" || strings.Contains(name, "\\") || strings.HasPrefix(name, "/") || strings.Contains(name, ":") || path.Clean(name) != strings.TrimSuffix(name, "/") || strings.HasPrefix(name, "../") || name == ".." {
 			return out, fmt.Errorf("危険な JAR パス: %q", name)
 		}
@@ -128,10 +133,10 @@ func Analyze(file string) (Report, error) {
 			if e != nil {
 				return out, e
 			}
-			_, e = io.Copy(io.Discard, io.LimitReader(r, maxEntrySize+1))
+			n, e := io.Copy(io.Discard, io.LimitReader(r, maxEntrySize+1))
 			r.Close()
-			if e != nil {
-				return out, e
+			if e != nil || n > maxEntrySize || uint64(n) != f.UncompressedSize64 {
+				return out, fmt.Errorf("JAR 項目サイズが不正: %q", name)
 			}
 		}
 	}
@@ -217,13 +222,16 @@ func stringValue(b json.RawMessage) string {
 	return string(b)
 }
 
-// scanClass reads constant-pool UTF8 entries only. Invalid classes yield no claims.
+// scanClass follows constant-pool Class references, not arbitrary UTF8 strings.
+// Invalid classes yield no API claims.
 func scanClass(b []byte, refs map[string]bool) {
 	if len(b) < 10 || binary.BigEndian.Uint32(b) != 0xcafebabe {
 		return
 	}
 	n := int(binary.BigEndian.Uint16(b[8:]))
 	p := 10
+	utf8 := make([]string, n)
+	classes := make([]uint16, 0)
 	for i := 1; i < n && p < len(b); i++ {
 		tag := b[p]
 		p++
@@ -239,17 +247,19 @@ func scanClass(b []byte, refs map[string]bool) {
 			}
 			s := string(b[p : p+size])
 			p += size
-			if strings.Contains(s, "net/fabricmc/") || strings.Contains(s, "net/minecraft/") || strings.Contains(s, "java/lang/reflect") || strings.Contains(s, "java/lang/invoke/MethodHandle") {
-				if len(s) < 256 {
-					refs[s] = true
-				}
-			}
+			utf8[i] = s
 		case 3, 4, 9, 10, 11, 12, 17, 18:
 			p += 4
 		case 5, 6:
 			p += 8
 			i++
-		case 7, 8, 16, 19, 20:
+		case 7:
+			if p+2 > len(b) {
+				return
+			}
+			classes = append(classes, binary.BigEndian.Uint16(b[p:]))
+			p += 2
+		case 8, 16, 19, 20:
 			p += 2
 		case 15:
 			p += 3
@@ -258,6 +268,23 @@ func scanClass(b []byte, refs map[string]bool) {
 		}
 		if p > len(b) {
 			return
+		}
+	}
+	for _, idx := range classes {
+		if int(idx) >= len(utf8) {
+			return
+		}
+		s := utf8[idx]
+		if len(s) > 0 && len(s) < 256 && (strings.HasPrefix(s, "net/fabricmc/") || strings.HasPrefix(s, "net/minecraft/") || strings.HasPrefix(s, "java/lang/reflect/") || strings.HasPrefix(s, "java/lang/invoke/MethodHandle")) {
+			refs[s] = true
+		}
+		if s == "java/lang/Class" || s == "java/lang/ClassLoader" {
+			for _, u := range utf8 {
+				if u == "forName" || u == "loadClass" || strings.HasPrefix(u, "getDeclared") {
+					refs["java/lang/reflect/dynamic"] = true
+					break
+				}
+			}
 		}
 	}
 }

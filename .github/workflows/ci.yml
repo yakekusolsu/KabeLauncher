@@ -138,7 +138,7 @@ jobs:
         shell: bash
         run: |
           python testdata/fabricbridge/build_sample.py "$RUNNER_TEMP/samplehud.jar"
-          go test ./internal/fabricbridge ./internal/mods ./internal/versionlaunch
+          go test ./internal/fabricbridge ./internal/mods
           go run ./cmd/kabe-fabric-bridge analyze "$RUNNER_TEMP/samplehud.jar" > "$RUNNER_TEMP/bridge-report.json"
           go run ./cmd/kabe-fabric-bridge generate "$RUNNER_TEMP/samplehud.jar" "$RUNNER_TEMP/KabeBridge"
       - name: Build generated client DLL

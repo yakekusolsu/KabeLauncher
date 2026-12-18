@@ -35,7 +35,7 @@ func (l *Launcher) Launch(ctx context.Context, name string, checkRunning bool) s
 			strings.EqualFold(mod.Entry, "KabeFabricBridge.dll") &&
 			utils.FileExists(filepath.Join(dir, "mods", mod.Folder, "manifest.json")) &&
 			!kabehud.Supports(meta.GameVersion, versions.DetectPackageType(dir, meta)) {
-			return "ERR_KABE_BRIDGE_UNSUPPORTED_VERSION: Minecraft 1.26.60.5 GDK only"
+			return "ERR_KABE_BRIDGE_UNSUPPORTED_VERSION"
 		}
 		if mod.Name == "KabeJavaUI" && mod.Type == "native" &&
 			strings.EqualFold(mod.Entry, "KabeJavaUI.dll") &&

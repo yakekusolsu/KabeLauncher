@@ -1319,6 +1319,7 @@
     "ERR_WRITE_TARGET": "Could not write to the instance folder",
     "ERR_LAUNCH_GAME": "The game did not start correctly",
     "ERR_KABE_HUD_UNSUPPORTED_VERSION": "KabeJavaUI supports Minecraft 1.26.60.5 GDK x64 only. Disable the mod or select a supported instance.",
+    "ERR_KABE_BRIDGE_UNSUPPORTED_VERSION": "Kabe Fabric Bridge supports Minecraft 1.26.60.5 GDK x64 only. Disable the Bridge mod or select a supported instance.",
     "ERR_GAME_CRASH_DURING_LAUNCH": "Game crashed during launch",
     "ERR_WAIT_KERNEL_TIMEOUT": "Timed out waiting for the game to start",
     "ERR_COPY_WALK": "Could not read the files to copy",
