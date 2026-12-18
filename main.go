@@ -260,9 +260,9 @@ func (s *startupDiagnostics) logError(source string, err error) {
 
 func startupFailureDialogTitle() string {
 	if oslang.IsChineseUI() {
-		return "LeviLauncher - 启动失败"
+		return "壁ランチャー - 启动失败"
 	}
-	return "LeviLauncher - Startup Failed"
+	return "壁ランチャー - Startup Failed"
 }
 
 func buildStartupFailureDialogMessage(logPath string, debugMode bool) string {
@@ -318,7 +318,7 @@ func showStartupFailureDialog(title string, message string) {
 // maximised one it would drop the window back to its pre-maximised size.
 func focusExistingWindow() {
 	var hwnd uintptr
-	for _, windowTitle := range []string{"LeviLauncher", "LeviLauncher [Administrator]"} {
+	for _, windowTitle := range []string{"壁ランチャー", "壁ランチャー [Administrator]"} {
 		title, _ := win.UTF16PtrFromString(windowTitle)
 		hwnd, _, _ = procFindWindowW.Call(0, uintptr(unsafe.Pointer(title)))
 		if hwnd != 0 {
@@ -581,9 +581,9 @@ func ensureSingleInstance(autoLaunchVersion string, link *deeplink.Request, wait
 
 func launcherWindowTitle() string {
 	if processinfo.IsElevated() {
-		return "LeviLauncher [Administrator]"
+		return "壁ランチャー [Administrator]"
 	}
-	return "LeviLauncher"
+	return "壁ランチャー"
 }
 
 func main() {
@@ -731,7 +731,7 @@ func main() {
 	}
 
 	wailsApp := application.New(application.Options{
-		Name:        "LeviLauncher",
+		Name:        "壁ランチャー",
 		Description: "A Minecraft Launcher",
 		Icon:        appIcon,
 		Logger:      diagnostics.Logger(),
