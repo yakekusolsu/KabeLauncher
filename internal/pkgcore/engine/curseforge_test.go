@@ -2,6 +2,8 @@ package engine
 
 import (
 	"context"
+	"crypto/sha1"
+	"encoding/hex"
 	"fmt"
 	"reflect"
 	"strings"
@@ -35,7 +37,7 @@ func (f *fakeCurseForge) read(_ context.Context, url string) ([]byte, error) {
 // addProject adds a project of a game and its files (JSON objects).
 func (f *fakeCurseForge) addProject(id, game int, name string, files ...string) {
 	f.pages[fmt.Sprintf("%s/mods/%d", CurseForgeAPI, id)] = fmt.Sprintf(
-		`{ "data": { "id": %d, "gameId": %d, "name": %q } }`, id, game, name)
+		`{ "data": { "id": %d, "gameId": %d, "name": %q, "allowModDistribution": true, "isAvailable": true } }`, id, game, name)
 	f.pages[fmt.Sprintf("%s/mods/%d/files?index=0&pageSize=50", CurseForgeAPI, id)] =
 		`{ "data": [ ` + strings.Join(files, ", ") + ` ] }`
 }
@@ -43,7 +45,7 @@ func (f *fakeCurseForge) addProject(id, game int, name string, files ...string) 
 // describeProject gives a project added by addProject a summary and a logo.
 func (f *fakeCurseForge) describeProject(id, game int, name, summary, logo string) {
 	f.pages[fmt.Sprintf("%s/mods/%d", CurseForgeAPI, id)] = fmt.Sprintf(
-		`{ "data": { "id": %d, "gameId": %d, "name": %q, "summary": %q,`+
+		`{ "data": { "id": %d, "gameId": %d, "allowModDistribution": true, "isAvailable": true, "name": %q, "summary": %q,`+
 			` "logo": { "thumbnailUrl": %q, "url": "https://media.forgecdn.net/full.png" } } }`,
 		id, game, name, summary, logo)
 }
@@ -73,6 +75,50 @@ func newCurseForgeHarness(t *testing.T, game string) (*harness, *fakeCurseForge)
 	cf := newFakeCurseForge()
 	h.e.opts.ReadCurseForge, h.e.opts.GameVersion = cf.read, game
 	return h, cf
+}
+
+func TestCurseForgeAssetHashIsCheckedBeforeInstall(t *testing.T) {
+	h, cf := newCurseForgeHarness(t, "1.21.130.3")
+	zip := packZip("", bpID, "data")
+	url := "https://edge.forgecdn.net/files/3000/addon.mcpack"
+	file := cfFileJSON(3000, "addon.mcpack", 1, []string{"1.21.130"})
+	file = strings.Replace(file, `"dependencies": [  ]`, `"hashes": [{"algo":1,"value":"`+strings.Repeat("0", 40)+`"}], "dependencies": [  ]`, 1)
+	cf.addProject(100, curseForgeBedrock, "Addon", file)
+	h.addDownload(url, zip)
+	if err := h.install("curseforge.com/100"); err == nil {
+		t.Fatal("bad hash accepted")
+	}
+	if len(h.summary()) != 0 {
+		t.Fatalf("install changed state after bad hash: %v", h.summary())
+	}
+	sum := sha1.Sum(zip)
+	file = strings.Replace(file, strings.Repeat("0", 40), hex.EncodeToString(sum[:]), 1)
+	cf.addProject(100, curseForgeBedrock, "Addon", file)
+	h.must(h.install("curseforge.com/100"))
+}
+
+func TestCurseForgeDistributionGuard(t *testing.T) {
+	h, cf := newCurseForgeHarness(t, "1.21.130.3")
+	cf.addProject(100, curseForgeBedrock, "No distribution", cfFileJSON(3000, "pack.mcaddon", 1, []string{"1.21.130"}))
+	key := fmt.Sprintf("%s/mods/%d", CurseForgeAPI, 100)
+	cf.pages[key] = strings.Replace(cf.pages[key], `"allowModDistribution": true`, `"allowModDistribution": false`, 1)
+	if err := h.install("curseforge.com/100"); err == nil {
+		t.Fatal("distribution-restricted project installed")
+	}
+	if len(h.summary()) != 0 {
+		t.Fatalf("state changed: %v", h.summary())
+	}
+}
+
+func TestCurseForgeMissingRequiredDependencyRollsBack(t *testing.T) {
+	h, cf := newCurseForgeHarness(t, "1.21.130.3")
+	cf.addProject(100, curseForgeBedrock, "Addon", cfFileJSON(3000, "pack.mcaddon", 1, []string{"1.21.130"}, "3:999"))
+	if err := h.install("curseforge.com/100"); err == nil {
+		t.Fatal("missing required dependency accepted")
+	}
+	if len(h.summary()) != 0 {
+		t.Fatalf("state changed: %v", h.summary())
+	}
 }
 
 func TestCurseForgeInstallsTheNewestFileForTheGameAndItsDependencies(t *testing.T) {
@@ -257,7 +303,7 @@ func TestCurseForgeInstallsAShaderPackIntoArke(t *testing.T) {
 		cfFileJSON(6000, "Pretty Shaders v1.zip", 1, []string{"1.20.1"}),
 		cfFileJSON(5999, "Pretty Shaders.jar", 1, nil))
 	cf.pages[fmt.Sprintf("%s/mods/500", CurseForgeAPI)] = fmt.Sprintf(
-		`{ "data": { "id": 500, "gameId": %d, "classId": %d, "name": "Pretty Shaders" } }`,
+		`{ "data": { "id": 500, "gameId": %d, "classId": %d, "allowModDistribution": true, "isAvailable": true, "name": "Pretty Shaders" } }`,
 		curseForgeJava, curseForgeShaders)
 	h.addTag(arkePackage, "0.1.9", "lip.toml", pkgJSONFor(arkePackage, "0.1.9", pkgmodel.SideClient,
 		selfAsset("arke.dll", "mods/arke/arke.dll")), "arke.dll", "arke")

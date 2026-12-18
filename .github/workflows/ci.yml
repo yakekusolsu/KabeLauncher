@@ -246,7 +246,7 @@ jobs:
           go vet ./...
           mapfile -t pkgs < <(go list ./... | grep -v '/internal/storage$')
           go test "${pkgs[@]}"
-          go test -race ./internal/downloader ./internal/curseforge/client
+          go test -race ./internal/downloader ./internal/curseforge/client ./internal/modbrowser
 
   storage:
     name: Storage migration tests

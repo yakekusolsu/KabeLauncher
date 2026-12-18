@@ -42,6 +42,8 @@ import {
   GetCurseForgeModDescription,
   GetCurseForgeModFiles,
   StartFileDownload,
+  StartCurseForgeFileDownload,
+  RemoveCurseForgeTempFile,
   CancelFileDownload,
   CurseForgeInstallsAsPackage,
   GetCurseForgeFileGroups,
@@ -160,6 +162,7 @@ const CurseForgeModPage: React.FC = () => {
     | "error"
   >("version_select");
   const [installTarget, setInstallTarget] = useState<ModFile | null>(null);
+  const [dependenciesReviewed, setDependenciesReviewed] = useState(false);
   const [installedAsPackage, setInstalledAsPackage] = useState(false);
   // A shader pack (Java Edition) installs as a package into the shader pack
   // folder of Arke, which is installed first when the instance has none.
@@ -291,6 +294,12 @@ const CurseForgeModPage: React.FC = () => {
   // a package (tracked by the package manager) or is downloaded and
   // imported depends on it.
   const handleInstall = async (file: ModFile) => {
+    if ((!isShader && (mod?.gameId !== 78022 || !mod?.allowModDistribution)) ||
+        !file.isAvailable || !/\.(mcaddon|mcpack|mcworld)$/i.test(file.fileName) && !isShader ||
+        /[\\/]/.test(file.fileName) || !file.gameVersions?.length) {
+      alert("このファイルは統合版向けの導入条件を確認できません。公式ページで確認してください。");
+      return;
+    }
     if (!file.downloadUrl) {
       alert(t("curseforge.no_download_url"));
       return;
@@ -301,6 +310,7 @@ const CurseForgeModPage: React.FC = () => {
     const isCurrentAttempt = () => downloadAttemptRef.current === attempt;
     isCancelling.current = false;
     setInstallTarget(file);
+    setDependenciesReviewed(false);
     setInstallFile(null);
     setInstalledAsPackage(false);
     setDownloadProgress(null);
@@ -385,7 +395,7 @@ const CurseForgeModPage: React.FC = () => {
     cleanupRef.current = cleanup;
 
     // The file downloader is shared, so only follow events for this file's
-    // destination (DownloadsDir/<base name>, see StartFileDownload).
+    // destination (the verified marketplace cache file).
     const baseName = (path: string) =>
       String(path || "").trim().split(/[\\/]/).pop()?.toLowerCase() || "";
     const expectedName = baseName(file.fileName);
@@ -438,7 +448,8 @@ const CurseForgeModPage: React.FC = () => {
       }));
 
       // Register first: small downloads may finish before the binding resolves.
-      await StartFileDownload(file.downloadUrl, file.fileName);
+      const result = await StartCurseForgeFileDownload(Number(file.modId || id), file.id);
+      if (!isOwnDest(result)) throw new Error(String(result || "Download start failed"));
     } catch (e: any) {
       cleanup();
       if (!isCurrentAttempt()) return;
@@ -457,6 +468,11 @@ const CurseForgeModPage: React.FC = () => {
     const file = installTarget;
     const version = selectedVersion;
     if (!file || !version || choosingRouteRef.current) return;
+    if (!dependenciesReviewed) { setInstallError("導入するファイルと必須依存 Mod を確認してください"); return; }
+    const targetGame = availableVersionsRef.current.find(v => v.name === version)?.gameVersion || "";
+    if (!isShader && (!targetGame || !file.gameVersions?.some(v => v === targetGame || targetGame.startsWith(`${v}.`)))) {
+      setInstallError("対象インスタンスの Minecraft バージョンに対応するファイルを選んでください"); return;
+    }
 
     // A second press while the check runs must not start a second install.
     choosingRouteRef.current = true;
@@ -676,6 +692,8 @@ const CurseForgeModPage: React.FC = () => {
     } catch (e: any) {
       setInstallError(e.message || "Import failed");
       setInstallStep("error");
+    } finally {
+      if (info.path) void RemoveCurseForgeTempFile(info.path);
     }
   };
 
@@ -1475,6 +1493,11 @@ const CurseForgeModPage: React.FC = () => {
             <ModalDescription>
               {t("curseforge.install.select_version_body")}
             </ModalDescription>
+            <div className="text-sm break-all">導入ファイル: {installTarget?.fileName}</div>
+            <div className="text-sm">対応バージョン: {installTarget?.gameVersions?.join(", ") || "不明"}</div>
+            <div className="text-sm">必須依存 Mod ID: {installTarget?.dependencies?.filter(d => d.relationType === 3).map(d => d.modId).join(", ") || "なし"}。パッケージ導入時に依存関係も処理します。</div>
+            <label className="text-sm flex gap-2"><input type="checkbox" checked={dependenciesReviewed} onChange={e => setDependenciesReviewed(e.target.checked)} />ファイル、導入先、必須依存 Mod を確認しました</label>
+            {installError && <div role="alert" className="text-danger text-sm">{installError}</div>}
             <Select
               placeholder={t("curseforge.install.select_version_placeholder")}
               value={

@@ -10,6 +10,7 @@ import {
   FaList,
   FaInfoCircle,
   FaPuzzlePiece,
+  FaSearch,
 } from "react-icons/fa";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -50,6 +51,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <FaList size={20} />,
     },
     { key: "fabric-bridge", label: "Fabric Bridge", path: ROUTES.fabricBridge, icon: <FaPuzzlePiece size={20} /> },
+    { key: "mod-browser", label: "Modを探す", path: ROUTES.modBrowser, icon: <FaSearch size={20} /> },
     {
       key: "about",
       label: t("nav.about"),

@@ -197,21 +197,19 @@ func (c *curseClient) parseResponse(
 	if res.StatusCode/100 != 2 {
 		return types.Wrap(
 			fmt.Errorf("%s request failed with status code %d", step, res.StatusCode),
-			string(body),
+			"API request failed",
 			res.StatusCode,
 		)
 	}
-
-	bodyAsString := string(body)
 
 	if err := json.Unmarshal(body, out); err != nil {
 		return types.Wrap(
 			fmt.Errorf("decoding get game versions response: %w", err),
-			bodyAsString,
+			"Invalid API response",
 			res.StatusCode,
 		)
 	}
-	out.SetRawResponseBody(bodyAsString)
+	out.SetRawResponseBody(string(body))
 
 	return nil
 }
@@ -252,10 +250,6 @@ func (c *curseClient) executeRequest(req *http.Request, step string, out types.C
 	resBody, err := io.ReadAll(res.Body)
 	if err != nil {
 		return fmt.Errorf("reading api response body: %w", err)
-	}
-
-	if c.opt.debug {
-		reqData["response_body"] = string(resBody)
 	}
 
 	slog.With("request", reqData).Info("APIRequest")

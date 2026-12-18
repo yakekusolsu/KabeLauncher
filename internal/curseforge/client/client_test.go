@@ -65,7 +65,7 @@ func TestExecuteRequestClosesResponseBodyAndPreservesRawBody(t *testing.T) {
 	}
 }
 
-func TestExecuteRequestPreservesNon2xxStatusAndBody(t *testing.T) {
+func TestExecuteRequestPreservesStatusWithoutLoggingBody(t *testing.T) {
 	t.Parallel()
 
 	const rawBody = `{"error":"limited"}`
@@ -100,12 +100,12 @@ func TestExecuteRequestPreservesNon2xxStatusAndBody(t *testing.T) {
 		t.Fatalf("error type = %T, want CurseforgeAPIError: %v", err, err)
 	}
 	if apiError.Status != http.StatusTooManyRequests ||
-		apiError.Message != rawBody {
+		apiError.Message == rawBody {
 		t.Fatalf("api error = %#v", apiError)
 	}
 }
 
-func TestExecuteRequestPreservesDecodeErrorBody(t *testing.T) {
+func TestExecuteRequestDoesNotExposeDecodeErrorBody(t *testing.T) {
 	t.Parallel()
 
 	const rawBody = `{"data":`
@@ -135,7 +135,7 @@ func TestExecuteRequestPreservesDecodeErrorBody(t *testing.T) {
 	if !errors.As(err, &apiError) {
 		t.Fatalf("error type = %T, want CurseforgeAPIError: %v", err, err)
 	}
-	if apiError.Status != http.StatusOK || apiError.Message != rawBody {
+	if apiError.Status != http.StatusOK || apiError.Message == rawBody {
 		t.Fatalf("api error = %#v", apiError)
 	}
 }

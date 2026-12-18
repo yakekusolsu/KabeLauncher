@@ -5,6 +5,7 @@ import { FiUploadCloud } from "react-icons/fi";
 import { PageContainer } from "@/components/PageContainer";
 import { PageHeader } from "@/components/PageHeader";
 import { FileDropOverlay } from "@/components/FileDropOverlay";
+import { useSearchParams } from "react-router-dom";
 import { useFileDrag } from "@/hooks/useFileDrag";
 import { useCurrentVersion } from "@/utils/CurrentVersionContext";
 import { normalizeDroppedFiles } from "@/utils/fs";
@@ -16,6 +17,7 @@ const labels: Record<string, string> = { coordinates: "座標 HUD", fps: "FPS �
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
 
 export default function FabricBridgePage() {
+  const [params] = useSearchParams();
   const { currentVersionName } = useCurrentVersion();
   const area = useRef<HTMLDivElement | null>(null);
   const dragging = useFileDrag(area as React.RefObject<HTMLElement>);
@@ -44,6 +46,7 @@ export default function FabricBridgePage() {
   };
   const inspectRef = useRef(inspect);
   inspectRef.current = inspect;
+  useEffect(() => { const staged = params.get("jar"); if (staged) void inspectRef.current(staged); }, [params]);
   useEffect(() => Events.On("files-dropped", event => {
     const files = normalizeDroppedFiles((event.data as { files?: string[] })?.files);
     const jarPath = files.find(file => file.toLowerCase().endsWith(".jar"));

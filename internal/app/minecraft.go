@@ -152,6 +152,49 @@ func (a *Minecraft) GetCurseForgeFileGroups(files []cursetypes.File) map[int64][
 // InstallCurseForgeFile installs a file of a CurseForge project into an
 // instance as the package curseforge.com/<projectID>.
 func (a *Minecraft) InstallCurseForgeFile(targetName string, projectID int64, fileID int64, releaseType int64) string {
+	// The public binding must recheck the marketplace metadata. A page can be
+	// stale, and the package engine alone does not check distribution policy.
+	if projectID <= 0 || fileID <= 0 {
+		return "ERR_PKG_INVALID_IDENTIFIER"
+	}
+	project, err := a.curseClient.GetModsByIDs(a.ctx, &client.GetModsByIdsListRequest{ModIds: []int64{projectID}})
+	if err != nil || project == nil || len(project.Data) != 1 {
+		return "ERR_CURSEFORGE_METADATA"
+	}
+	m := project.Data[0]
+	if m.GameID != 78022 || !m.AllowModDistribution || !m.IsAvailable {
+		return "ERR_CURSEFORGE_DISTRIBUTION"
+	}
+	files, err := a.curseClient.GetModFiles(a.ctx, projectID)
+	if err != nil || files == nil {
+		return "ERR_CURSEFORGE_METADATA"
+	}
+	gameVersion := mcservice.GetVersionMeta(targetName).GameVersion
+	if strings.TrimSpace(gameVersion) == "" {
+		return "ERR_UNSUPPORTED_VERSION"
+	}
+	allowed := false
+	for _, f := range files.Data {
+		if int64(f.ID) == fileID {
+			if f.ModID != int(projectID) || !f.IsAvailable || !strings.HasPrefix(f.DownloadURL, "https://") {
+				return "ERR_CURSEFORGE_DISTRIBUTION"
+			}
+			ext := strings.ToLower(filepath.Ext(f.FileName))
+			if ext != ".mcaddon" && ext != ".mcpack" && ext != ".mcworld" {
+				return "ERR_UNSUPPORTED_FILE"
+			}
+			for _, v := range f.GameVersions {
+				if v == gameVersion || strings.HasPrefix(gameVersion, v+".") {
+					allowed = true
+					break
+				}
+			}
+			break
+		}
+	}
+	if !allowed {
+		return "ERR_UNSUPPORTED_VERSION"
+	}
 	return mcservice.InstallCurseForgeFile(a.ctx, targetName, projectID, fileID, releaseType)
 }
 

@@ -3,9 +3,13 @@ package engine
 import (
 	"bytes"
 	"context"
+	"crypto/md5"
+	"crypto/sha1"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -233,6 +237,39 @@ func (p *provider) Forget(url string) error { return p.cache.Forget(url) }
 func (p *provider) OpenAsset(ctx context.Context, urls []string) (archive.Source, error) {
 	var opened string
 	validate, content := readValidatedZip()
+	if len(urls) == 1 {
+		if u, err := url.Parse(urls[0]); err == nil {
+			checks, _ := url.ParseQuery(u.Fragment)
+			if checks.Has("kabe-sha1") || checks.Has("kabe-md5") {
+				zipValidate := validate
+				validate = func(path, subject string) error {
+					if err := zipValidate(path, subject); err != nil {
+						return err
+					}
+					for _, check := range []struct {
+						key  string
+						size int
+						sum  func([]byte) []byte
+					}{
+						{"kabe-sha1", sha1.Size, func(b []byte) []byte { v := sha1.Sum(b); return v[:] }},
+						{"kabe-md5", md5.Size, func(b []byte) []byte { v := md5.Sum(b); return v[:] }},
+					} {
+						if !checks.Has(check.key) {
+							continue
+						}
+						want, e := hex.DecodeString(checks.Get(check.key))
+						if e != nil || len(want) != check.size {
+							return fmt.Errorf("invalid CurseForge %s", check.key)
+						}
+						if !bytes.Equal(want, check.sum(*content)) {
+							return fmt.Errorf("CurseForge %s mismatch", check.key)
+						}
+					}
+					return nil
+				}
+			}
+		}
+	}
 	path, err := p.cache.DownloadZipNamed(ctx, urls, p.proxy, p.client, validate)
 	if err != nil {
 		return nil, archiveError(err)

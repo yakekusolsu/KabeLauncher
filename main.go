@@ -754,6 +754,7 @@ func main() {
 			application.NewService(mc),
 			application.NewService(contentService),
 			application.NewService(modsService),
+			application.NewService(app.NewModBrowserService()),
 			application.NewService(app.NewFabricBridgeService()),
 			application.NewService(app.NewImportService(mc)),
 			application.NewService(userService),

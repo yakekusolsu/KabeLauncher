@@ -7,6 +7,7 @@ export const ROUTES = {
   instanceSettings: "/instances/settings",
   mods: "/mods",
   fabricBridge: "/mods/fabric-bridge",
+  modBrowser: "/mods/browser",
   curseForge: "/curseforge",
   curseForgeMod: "/curseforge/mod/:id",
   modCatalog: "/mods-catalog",

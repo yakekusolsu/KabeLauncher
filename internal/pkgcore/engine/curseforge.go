@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"net/url"
 	"path"
 	"regexp"
 	"slices"
@@ -126,6 +127,10 @@ type cfFile struct {
 	ReleaseType  *json.Number `json:"releaseType"`
 	FileDate     *string      `json:"fileDate"`
 	GameVersions []any        `json:"gameVersions"`
+	Hashes       []struct {
+		Value string `json:"value"`
+		Algo  int    `json:"algo"`
+	} `json:"hashes"`
 	Dependencies []struct {
 		RelationType *json.Number `json:"relationType"`
 		ModID        *json.Number `json:"modId"`
@@ -164,11 +169,13 @@ func loadCurseForge(ctx context.Context, spec string, read CurseForgeReader, pla
 		return nil, err
 	}
 	var info struct {
-		GameID  *json.Number `json:"gameId"`
-		ClassID *json.Number `json:"classId"`
-		Name    *string      `json:"name"`
-		Summary *string      `json:"summary"`
-		Logo    *struct {
+		GameID               *json.Number `json:"gameId"`
+		AllowModDistribution *bool        `json:"allowModDistribution"`
+		IsAvailable          *bool        `json:"isAvailable"`
+		ClassID              *json.Number `json:"classId"`
+		Name                 *string      `json:"name"`
+		Summary              *string      `json:"summary"`
+		Logo                 *struct {
 			ThumbnailURL string `json:"thumbnailUrl"`
 			URL          string `json:"url"`
 		} `json:"logo"`
@@ -176,6 +183,9 @@ func loadCurseForge(ctx context.Context, spec string, read CurseForgeReader, pla
 	if json.Unmarshal(data, &info) != nil || info.GameID == nil {
 		return nil, unavailablef(nil, "CurseForge describes the project %s in a form the package manager"+
 			" does not read.", id)
+	}
+	if info.AllowModDistribution == nil || !*info.AllowModDistribution || info.IsAvailable == nil || !*info.IsAvailable {
+		return nil, unavailablef(nil, "CurseForge does not permit distributing project %s through the launcher.", id)
 	}
 	shaders := false
 	if game, err := info.GameID.Int64(); err != nil || game != curseForgeBedrock {
@@ -382,16 +392,17 @@ func curseForgePackageOf(id string, project curseForgeInfo, files []cfFile, plat
 			}
 		}
 		asset := doc.NewObject()
+		assetURL := curseForgeAssetURL(file)
 		if project.shaders {
 			placement := doc.NewObject()
 			placement.Set("src", "")
 			placement.Set("dest", shaderPacksDir+shaderPackFolder(*file.FileName)+"/")
 			asset.Set("type", string(pkgmodel.AssetZip))
-			asset.Set("urls", []any{*file.DownloadURL})
+			asset.Set("urls", []any{assetURL})
 			asset.Set("place", []any{placement})
 		} else {
 			asset.Set("type", curseForgeType(*file.FileName))
-			asset.Set("urls", []any{*file.DownloadURL})
+			asset.Set("urls", []any{assetURL})
 		}
 		assets = append(assets, asset)
 	}
@@ -428,6 +439,25 @@ func curseForgePackageOf(id string, project curseForgeInfo, files []cfFile, plat
 		return curseForgePackage{}, false
 	}
 	return curseForgePackage{version: v, file: b}, true
+}
+
+// The fragment is local metadata: fetch strips it from HTTP requests and
+// cache keys. OpenAsset verifies the downloaded ZIP bytes before installation.
+func curseForgeAssetURL(file cfFile) string {
+	base, _, _ := strings.Cut(*file.DownloadURL, "#")
+	q := url.Values{}
+	for _, h := range file.Hashes {
+		switch h.Algo {
+		case 1:
+			q.Set("kabe-sha1", h.Value)
+		case 2:
+			q.Set("kabe-md5", h.Value)
+		}
+	}
+	if len(q) == 0 {
+		return base
+	}
+	return base + "#" + q.Encode()
 }
 
 // CurseForgeFileVersion is the version of the package of the file fileID

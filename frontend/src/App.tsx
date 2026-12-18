@@ -66,6 +66,7 @@ const InstanceSelectPage = lazy(() =>
 const InstanceSettingsPage = lazy(() => import("@/pages/InstanceSettingsPage"));
 const ModsPage = lazy(() => import("@/pages/ModsPage"));
 const FabricBridgePage = lazy(() => import("@/pages/FabricBridgePage"));
+const ModBrowserPage = lazy(() => import("@/pages/ModBrowserPage"));
 const UpdatingPage = lazy(() => import("@/pages/UpdatingPage"));
 const ContentPage = lazy(() => import("@/pages/ContentPage"));
 const PackagesPage = lazy(() => import("@/pages/PackagesPage"));
@@ -389,6 +390,7 @@ function App() {
                                 element={<ModsPage />}
                               />
                               <Route path={ROUTES.fabricBridge} element={<FabricBridgePage />} />
+                              <Route path={ROUTES.modBrowser} element={<ModBrowserPage />} />
                               <Route
                                 path={ROUTES.curseForge}
                                 element={<CurseForgePage />}
