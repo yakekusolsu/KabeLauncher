@@ -1,4 +1,11 @@
-# LeviLauncher
+# 壁ランチャー / KabeLauncher
+
+壁ランチャーは [LeviLauncher](https://github.com/LiteLDev/LeviLauncher) を基にした、Java版に慣れたプレイヤー向けの統合版ランチャーです。現在は画面の名称とアイコン、視野角プリセットを追加しています。ゲーム内UIやFabric Modの互換性は未実装です。
+
+## Java版風の視野角
+
+インスタンス設定のプレイヤー設定から、70°または90°を選んで保存できます。保存前にMinecraftを終了してください。該当する設定がない場合はプリセットを表示しません。既存の保存処理は `options.txt.backup` に変更前の内容を保存します。
+
 
 [![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg?style=flat-square)](https://github.com/RichardLitt/standard-readme)
 
