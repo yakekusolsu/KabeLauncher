@@ -13,6 +13,7 @@ import (
 	json "github.com/goccy/go-json"
 
 	"github.com/liteldev/LeviLauncher/internal/apppath"
+	"github.com/liteldev/LeviLauncher/internal/fabricbridge"
 	"github.com/liteldev/LeviLauncher/internal/fsx"
 	"github.com/liteldev/LeviLauncher/internal/kabehud"
 	"github.com/liteldev/LeviLauncher/internal/types"
@@ -355,6 +356,14 @@ func ImportZipToMods(mcname string, data []byte, overwrite bool) string {
 	}
 	isKabeHUD := manifest.Name == "KabeJavaUI" && manifest.Type == "native" &&
 		strings.EqualFold(manifest.Entry, "KabeJavaUI.dll")
+	isKabeBridge := strings.HasPrefix(manifest.Name, "KabeBridge_") && manifest.Type == "native" &&
+		strings.EqualFold(manifest.Entry, "KabeFabricBridge.dll")
+	if isKabeBridge {
+		meta, err := versions.ReadMeta(root)
+		if err != nil || !kabehud.Supports(meta.GameVersion, versions.DetectPackageType(root, meta)) {
+			return "ERR_KABE_BRIDGE_UNSUPPORTED_VERSION"
+		}
+	}
 	if isKabeHUD {
 		meta, err := versions.ReadMeta(root)
 		if err != nil || !kabehud.Supports(meta.GameVersion, versions.DetectPackageType(root, meta)) {
@@ -427,6 +436,31 @@ func ImportZipToMods(mcname string, data []byte, overwrite bool) string {
 	if isKabeHUD && overwrite && utils.DirExists(targetRoot) {
 		if err := kabehud.PrepareUpdate(targetRoot, stagingRoot); err != nil {
 			return "ERR_KABE_HUD_PACK"
+		}
+		if utils.FileExists(filepath.Join(targetRoot, "manifest.json.close")) &&
+			!utils.FileExists(filepath.Join(targetRoot, "manifest.json")) {
+			if err := os.Rename(filepath.Join(stagingRoot, "manifest.json"), filepath.Join(stagingRoot, "manifest.json.close")); err != nil {
+				return "ERR_WRITE_FILE"
+			}
+		}
+	}
+	if isKabeBridge && overwrite && utils.DirExists(targetRoot) {
+		// Preserve validated user settings before atomically replacing the mod.
+		oldConfig := filepath.Join(targetRoot, "config", "bridge.json")
+		newConfig := filepath.Join(stagingRoot, "config", "bridge.json")
+		oldData, err := os.ReadFile(oldConfig)
+		if err != nil || len(oldData) > 1<<20 {
+			return "ERR_KABE_BRIDGE_CONFIG"
+		}
+		newData, err := os.ReadFile(newConfig)
+		if err != nil || !fabricbridge.CompatibleConfig(oldData, newData) {
+			return "ERR_KABE_BRIDGE_CONFIG"
+		}
+		if err := os.WriteFile(newConfig, oldData, 0644); err != nil {
+			return "ERR_WRITE_FILE"
+		}
+		if err := os.WriteFile(newConfig+".bak", oldData, 0644); err != nil {
+			return "ERR_WRITE_FILE"
 		}
 		if utils.FileExists(filepath.Join(targetRoot, "manifest.json.close")) &&
 			!utils.FileExists(filepath.Join(targetRoot, "manifest.json")) {

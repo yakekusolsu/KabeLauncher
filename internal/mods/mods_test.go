@@ -623,6 +623,59 @@ func TestKabeHUDImportVersionAndUpdate(t *testing.T) {
 	}
 }
 
+func TestFabricBridgeImportPreservesSettingsAndDisabledState(t *testing.T) {
+	root := setupModsTestVersionsDir(t)
+	instance := filepath.Join(root, "Demo")
+	if err := os.MkdirAll(instance, 0755); err != nil {
+		t.Fatal(err)
+	}
+	pack := makeModsTestZip(t, map[string]string{
+		"manifest.json":        `{"name":"KabeBridge_samplehud","entry":"KabeFabricBridge.dll","version":"0.1.0","type":"native"}`,
+		"KabeFabricBridge.dll": "fixture",
+		"config/bridge.json":   `{"sourceId":"samplehud","features":[{"kind":"fps","x":8,"y":8,"scale":1,"color":"#FFFFFF"}]}`,
+	})
+	if err := versions.WriteMeta(instance, versions.VersionMeta{GameVersion: "1.26.70.3", PackageType: "gdk"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := ImportZipToMods("Demo", pack, false); got != "ERR_KABE_BRIDGE_UNSUPPORTED_VERSION" {
+		t.Fatalf("unsupported version: %q", got)
+	}
+	if err := versions.WriteMeta(instance, versions.VersionMeta{GameVersion: "1.26.60.5", PackageType: "gdk"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := ImportZipToMods("Demo", pack, false); got != "" {
+		t.Fatalf("import: %q", got)
+	}
+	mod := filepath.Join(instance, "mods", "KabeBridge_samplehud")
+	config := filepath.Join(mod, "config", "bridge.json")
+	custom := []byte(`{"sourceId":"samplehud","features":[{"kind":"fps","x":44,"y":55,"scale":2,"color":"#00FF00","enabled":false}]}`)
+	if err := os.WriteFile(config, custom, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if got := DisableMod("Demo", "KabeBridge_samplehud"); got != "" {
+		t.Fatalf("disable: %q", got)
+	}
+	if got := ImportZipToMods("Demo", pack, true); got != "" {
+		t.Fatalf("update: %q", got)
+	}
+	for _, file := range []string{config, config + ".bak"} {
+		b, err := os.ReadFile(file)
+		if err != nil || string(b) != string(custom) {
+			t.Fatalf("settings %s: %q, %v", file, b, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(mod, "manifest.json.close")); err != nil {
+		t.Fatalf("disabled state: %v", err)
+	}
+	badPack := makeModsTestZip(t, map[string]string{"manifest.json": `{"name":"KabeBridge_samplehud","entry":"KabeFabricBridge.dll","version":"0.1.0","type":"native"}`, "KabeFabricBridge.dll": "new", "config/bridge.json": `{"sourceId":"other","features":[]}`})
+	if got := ImportZipToMods("Demo", badPack, true); got != "ERR_KABE_BRIDGE_CONFIG" {
+		t.Fatalf("bad update: %q", got)
+	}
+	if b, _ := os.ReadFile(config); string(b) != string(custom) {
+		t.Fatal("failed update changed settings")
+	}
+}
+
 func TestImportDllToModsRejectsNamesOutsideMods(t *testing.T) {
 	versionsDir := setupModsTestVersionsDir(t)
 	if err := os.MkdirAll(filepath.Join(versionsDir, "T1", "mods"), 0o755); err != nil {

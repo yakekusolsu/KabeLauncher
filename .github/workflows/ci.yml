@@ -115,6 +115,52 @@ jobs:
             native/kabe-java-ui/dist/KabeJavaUI.mcmod
           if-no-files-found: error
 
+  fabric-bridge-dll:
+    name: Kabe Fabric Bridge (windows/x64)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: ZhongRuoyu/setup-llvm@v0
+        with:
+          llvm-version: 22
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: '3.0.9'
+      - name: Analyze fixture and generate bridge source
+        shell: bash
+        run: |
+          python testdata/fabricbridge/build_sample.py "$RUNNER_TEMP/samplehud.jar"
+          go test ./internal/fabricbridge ./internal/mods ./internal/versionlaunch
+          go run ./cmd/kabe-fabric-bridge analyze "$RUNNER_TEMP/samplehud.jar" > "$RUNNER_TEMP/bridge-report.json"
+          go run ./cmd/kabe-fabric-bridge generate "$RUNNER_TEMP/samplehud.jar" "$RUNNER_TEMP/KabeBridge"
+      - name: Build generated client DLL
+        working-directory: ${{ runner.temp }}/KabeBridge
+        shell: bash
+        run: |
+          xmake f -p windows -a x64 -m release -y -vD
+          xmake -y -vD
+          test -f dist/KabeFabricBridge.dll
+      - name: Package generated Mod
+        shell: bash
+        run: go run ./cmd/kabe-fabric-bridge package "$RUNNER_TEMP/KabeBridge"
+      - name: Upload generated DLL, Mod and report
+        uses: actions/upload-artifact@v7
+        with:
+          name: KabeFabricBridge-windows-x64
+          path: |
+            ${{ runner.temp }}/KabeBridge/dist/KabeFabricBridge.dll
+            ${{ runner.temp }}/KabeBridge/dist/KabeFabricBridge.mcmod
+            ${{ runner.temp }}/bridge-report.json
+          if-no-files-found: error
+
   quality:
     name: Quality gates
     needs: native

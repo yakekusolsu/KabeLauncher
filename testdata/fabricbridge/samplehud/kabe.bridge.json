@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "modId": "samplehud",
+  "features": [
+    {"kind": "coordinates", "x": 8, "y": 8, "scale": 1, "color": "#FFFFFF"},
+    {"kind": "fps", "x": 8, "y": 30, "scale": 1, "color": "#00FF00"},
+    {"kind": "keystrokes", "x": 8, "y": 52, "scale": 1, "color": "#FFFFFF"},
+    {"kind": "cps", "x": 8, "y": 74, "scale": 1, "color": "#FFFFFF"}
+  ]
+}

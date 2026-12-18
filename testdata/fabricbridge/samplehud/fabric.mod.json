@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "samplehud",
+  "name": "Kabe Sample HUD",
+  "version": "1.0.0",
+  "license": "MIT",
+  "environment": "client",
+  "depends": {
+    "minecraft": ">=1.21",
+    "fabricloader": ">=0.16.0"
+  }
+}
