@@ -177,4 +177,8 @@ func TestManualDeclarationRequiresKnownLicense(t *testing.T) {
 	if _, err := PrepareManual(jar(t, files), feature); err == nil {
 		t.Fatal("unknown license accepted")
 	}
+	files["fabric.mod.json"] = `{"id":"samplehud","version":"1","license":["MIT","proprietary"]}`
+	if _, err := PrepareManual(jar(t, files), feature); err == nil {
+		t.Fatal("ambiguous license accepted")
+	}
 }

@@ -29,13 +29,33 @@ type BridgeBuild struct {
 	Log         string `json:"log"`
 	Error       string `json:"error,omitempty"`
 }
+type BridgeTarget struct {
+	GameVersion       string `json:"gameVersion"`
+	PackageType       string `json:"packageType"`
+	LeviLaminaVersion string `json:"leviLaminaVersion"`
+	Supported         bool   `json:"supported"`
+	Reason            string `json:"reason"`
+}
 type FabricBridgeService struct {
-	mu     sync.Mutex
-	builds map[string]BridgeBuild
+	mu        sync.Mutex
+	builds    map[string]BridgeBuild
+	llVersion func(string) (string, error)
 }
 
 func NewFabricBridgeService() *FabricBridgeService {
-	return &FabricBridgeService{builds: map[string]BridgeBuild{}}
+	return &FabricBridgeService{builds: map[string]BridgeBuild{}, llVersion: func(instance string) (string, error) {
+		state := mcservice.GetPackageInstallState(context.Background(), instance, "github.com/LiteLDev/LeviLamina")
+		if state.Error != "" {
+			return "", errors.New(state.Error)
+		}
+		if !state.Installed {
+			return "", errors.New("LeviLamina クライアントが導入されていません")
+		}
+		if strings.Contains(strings.ToLower(state.PackageRef), "#server") {
+			return "", errors.New("サーバー版 LeviLamina は使用できません")
+		}
+		return state.InstalledVersion, nil
+	}}
 }
 func (s *FabricBridgeService) AnalyzeJar(path string) (fabricbridge.Plan, error) {
 	return fabricbridge.Prepare(path)
@@ -121,13 +141,9 @@ func (s *FabricBridgeService) Install(instance, id string, overwrite bool) error
 	if !ok {
 		return errors.New("この起動セッションのビルド成果物がありません")
 	}
-	meta := mcservice.GetVersionMeta(instance)
-	root, err := apppath.InstancesDir()
-	if err != nil || instance == "" || instance == "." || instance == ".." || strings.ContainsAny(instance, `/\:`) {
-		return errors.New("インスタンス名が不正です")
-	}
-	if meta.Name != instance || meta.GameVersion != fabricbridge.TargetGame || versions.DetectPackageType(filepath.Join(root, instance), meta) != "gdk" {
-		return errors.New("Minecraft 1.26.60.5 GDK のインスタンスのみ導入できます")
+	target := s.CheckTarget(instance)
+	if !target.Supported {
+		return errors.New(target.Reason)
 	}
 	data, e := os.ReadFile(b.PackagePath)
 	if e != nil {
@@ -137,6 +153,28 @@ func (s *FabricBridgeService) Install(instance, id string, overwrite bool) error
 		return fmt.Errorf("導入失敗: %s", code)
 	}
 	return nil
+}
+func (s *FabricBridgeService) CheckTarget(instance string) BridgeTarget {
+	var result BridgeTarget
+	root, err := apppath.InstancesDir()
+	if err != nil || instance == "" || instance == "." || instance == ".." || strings.ContainsAny(instance, `/\:`) {
+		result.Reason = "インスタンス名が不正です"
+		return result
+	}
+	meta := mcservice.GetVersionMeta(instance)
+	result.GameVersion = meta.GameVersion
+	result.PackageType = versions.DetectPackageType(filepath.Join(root, instance), meta)
+	if !fabricbridge.Supports(result.GameVersion, result.PackageType) {
+		result.Reason = "Minecraft 1.26.60.5 GDK のインスタンスのみ導入できます"
+		return result
+	}
+	result.LeviLaminaVersion, err = s.llVersion(instance)
+	if err != nil || result.LeviLaminaVersion != fabricbridge.TargetLeviLamina {
+		result.Reason = fmt.Sprintf("LeviLamina %s クライアントが必要です: 検出値 %q (%v)", fabricbridge.TargetLeviLamina, result.LeviLaminaVersion, err)
+		return result
+	}
+	result.Supported = true
+	return result
 }
 func (s *FabricBridgeService) Disable(instance, modName string) error {
 	if !strings.HasPrefix(modName, "KabeBridge_") {

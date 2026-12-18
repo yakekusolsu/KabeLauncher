@@ -12,6 +12,7 @@ import (
 	"unsafe"
 
 	"github.com/liteldev/LeviLauncher/internal/eventsink"
+	"github.com/liteldev/LeviLauncher/internal/fabricbridge"
 	"github.com/liteldev/LeviLauncher/internal/gdk"
 	"github.com/liteldev/LeviLauncher/internal/kabehud"
 	"github.com/liteldev/LeviLauncher/internal/launch"
@@ -34,7 +35,7 @@ func (l *Launcher) Launch(ctx context.Context, name string, checkRunning bool) s
 		if strings.HasPrefix(mod.Name, "KabeBridge_") && mod.Type == "native" &&
 			strings.EqualFold(mod.Entry, "KabeFabricBridge.dll") &&
 			utils.FileExists(filepath.Join(dir, "mods", mod.Folder, "manifest.json")) &&
-			!kabehud.Supports(meta.GameVersion, versions.DetectPackageType(dir, meta)) {
+			!fabricbridge.Supports(meta.GameVersion, versions.DetectPackageType(dir, meta)) {
 			return "ERR_KABE_BRIDGE_UNSUPPORTED_VERSION"
 		}
 		if mod.Name == "KabeJavaUI" && mod.Type == "native" &&

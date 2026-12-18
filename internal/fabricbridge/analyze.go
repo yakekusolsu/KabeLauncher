@@ -105,6 +105,9 @@ func Analyze(file string) (Report, error) {
 		if strings.HasSuffix(name, "/") {
 			continue
 		}
+		if strings.HasSuffix(strings.ToLower(name), ".jar") && len(out.Unsupported) < 24 {
+			out.Unsupported = append(out.Unsupported, "入れ子 JAR は未解析: "+name)
+		}
 		switch {
 		case name == "fabric.mod.json", name == "kabe.bridge.json":
 			b, e := readBounded(f)
@@ -327,7 +330,7 @@ func classify(r *Report) {
 		r.Reasons = append(r.Reasons, "依存 Mod の充足は別途確認が必要: "+strings.Join(r.Dependencies, ", "))
 	}
 	allowed := map[string]bool{"MIT": true, "Apache-2.0": true, "BSD-2-Clause": true, "BSD-3-Clause": true, "CC0-1.0": true, "GPL-3.0-only": true, "GPL-3.0-or-later": true}
-	if len(r.License) == 0 || !allowed[r.License[0]] {
+	if len(r.License) != 1 || !allowed[r.License[0]] {
 		r.Status = "非対応"
 		r.Reasons = append(r.Reasons, "ライセンスの再配布条件をこの限定的な経路では確認できません")
 		return

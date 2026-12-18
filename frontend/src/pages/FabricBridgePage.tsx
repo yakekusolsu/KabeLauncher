@@ -8,8 +8,7 @@ import { FileDropOverlay } from "@/components/FileDropOverlay";
 import { useFileDrag } from "@/hooks/useFileDrag";
 import { useCurrentVersion } from "@/utils/CurrentVersionContext";
 import { normalizeDroppedFiles } from "@/utils/fs";
-import { GetVersionMeta } from "bindings/github.com/liteldev/LeviLauncher/internal/app/versionservice";
-import { InspectJar, PreviewJar, Build, Install, Disable, Delete } from "bindings/github.com/liteldev/LeviLauncher/internal/app/fabricbridgeservice";
+import { InspectJar, PreviewJar, Build, Install, Disable, Delete, CheckTarget } from "bindings/github.com/liteldev/LeviLauncher/internal/app/fabricbridgeservice";
 
 type Feature = { kind: string; x: number; y: number; scale: number; color: string };
 const choices = ["coordinates", "fps", "keystrokes", "cps"];
@@ -26,15 +25,14 @@ export default function FabricBridgePage() {
   const [build, setBuild] = useState<any>(null);
   const [manual, setManual] = useState<string[]>([]);
   const [reviewed, setReviewed] = useState(false);
-  const [version, setVersion] = useState("");
-  const [packageType, setPackageType] = useState("");
+  const [target, setTarget] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const supported = version === "1.26.60.5" && packageType.toLowerCase() === "gdk";
+  const supported = !!target?.supported;
 
   useEffect(() => {
-    if (!currentVersionName) { setVersion(""); setPackageType(""); return; }
-    void GetVersionMeta(currentVersionName).then(meta => { setVersion(meta.gameVersion || ""); setPackageType(meta.packageType || "gdk"); });
+    if (!currentVersionName) { setTarget(null); return; }
+    void CheckTarget(currentVersionName).then(setTarget).catch(error => setMessage(errorText(error)));
   }, [currentVersionName]);
 
   const inspect = async (path: string) => {
@@ -88,8 +86,8 @@ export default function FabricBridgePage() {
     <FileDropOverlay isDragActive={dragging} text="Fabric JAR をここにドロップ" />
     <Card><Card.Content className="p-6 flex flex-col gap-4">
       <PageHeader title="Kabe Fabric Bridge" description="Fabric Mod を静的解析し、明示された HUD 機能を Bedrock クライアント向けに生成します。Java コードは実行しません。" />
-      <div>導入先: {currentVersionName || "インスタンス未選択"} / {version || "バージョン不明"} ({packageType || "不明"})</div>
-      {!supported && <div role="alert" className="text-warning">導入対応: Minecraft 1.26.60.5 GDK / LeviLamina 26.60.14 / Windows x64。現在のインスタンスへの導入は停止します。</div>}
+      <div>導入先: {currentVersionName || "インスタンス未選択"} / Minecraft {target?.gameVersion || "不明"} ({target?.packageType || "不明"}) / LeviLamina {target?.leviLaminaVersion || "未確認"}</div>
+      {!supported && <div role="alert" className="text-warning">導入対応: Minecraft 1.26.60.5 GDK / LeviLamina 26.60.14 / Windows x64。{target?.reason || "対応インスタンスを選択してください"}</div>}
       <Button onPress={() => void pick()} isDisabled={busy}><FiUploadCloud /> JAR を選択</Button>
       {jar && <div className="break-all text-sm">{jar}</div>}
     </Card.Content></Card>
@@ -111,6 +109,7 @@ export default function FabricBridgePage() {
     </Card.Content></Card>}
     {plan && <Card><Card.Content className="p-6 flex flex-col gap-3">
       <h2 className="text-lg font-semibold">変換プレビュー</h2><pre className="whitespace-pre-wrap">{plan.preview}</pre>
+      <div>導入予定: {currentVersionName || "インスタンス未選択"}/mods/{plan.modName}</div>
       <div>コード生成: Kabe Bridge API の UI 描画・入力・設定・起動時バージョン確認を利用。元 JAR のクラス、Mixin、テクスチャは含めません。</div>
       <Button onPress={() => void buildMod()} isDisabled={busy}>Windows x64 DLL をビルド</Button>
     </Card.Content></Card>}

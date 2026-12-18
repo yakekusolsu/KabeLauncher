@@ -4,10 +4,15 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 )
 
 const TargetGame = "1.26.60.5"
 const TargetLeviLamina = "26.60.14"
+
+func Supports(gameVersion, packageType string) bool {
+	return strings.TrimSpace(gameVersion) == TargetGame && strings.EqualFold(strings.TrimSpace(packageType), "gdk")
+}
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 

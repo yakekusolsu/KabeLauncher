@@ -360,7 +360,7 @@ func ImportZipToMods(mcname string, data []byte, overwrite bool) string {
 		strings.EqualFold(manifest.Entry, "KabeFabricBridge.dll")
 	if isKabeBridge {
 		meta, err := versions.ReadMeta(root)
-		if err != nil || !kabehud.Supports(meta.GameVersion, versions.DetectPackageType(root, meta)) {
+		if err != nil || !fabricbridge.Supports(meta.GameVersion, versions.DetectPackageType(root, meta)) {
 			return "ERR_KABE_BRIDGE_UNSUPPORTED_VERSION"
 		}
 	}
