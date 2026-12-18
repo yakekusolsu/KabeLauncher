@@ -167,6 +167,7 @@ const CurseForgeModPage: React.FC = () => {
   const [installTarget, setInstallTarget] = useState<ModFile | null>(null);
   const [dependenciesReviewed, setDependenciesReviewed] = useState(false);
   const [dependencyPlan, setDependencyPlan] = useState<Array<{ Identity: string; Version: string }> | null>(null);
+  const [dependencyPlanAsPackage, setDependencyPlanAsPackage] = useState<boolean | null>(null);
   const [dependencyPlanError, setDependencyPlanError] = useState("");
   const [installedAsPackage, setInstalledAsPackage] = useState(false);
   // A shader pack (Java Edition) installs as a package into the shader pack
@@ -211,10 +212,24 @@ const CurseForgeModPage: React.FC = () => {
   useEffect(() => {
     let live = true;
     setDependencyPlan(null);
+    setDependencyPlanAsPackage(null);
     setDependencyPlanError("");
     if (!selectedVersion || !installTarget || installStep !== "version_select" || isShader) return;
-    void PreviewCurseForgeFile(selectedVersion, Number(installTarget.modId || id), installTarget.id, installTarget.releaseType || 0)
-      .then(plan => { if (live) setDependencyPlan(plan || []); })
+    void CurseForgeInstallsAsPackage(selectedVersion, installTarget.fileName)
+      .then(asPackage => {
+        if (!live) return;
+        if (!asPackage) {
+          if (installTarget.dependencies?.some(d => d.relationType === 3)) {
+            setDependencyPlanError("この導入先では必須依存 Mod を自動導入できません。パッケージ対応インスタンスを選んでください。");
+            return;
+          }
+          setDependencyPlanAsPackage(false);
+          setDependencyPlan([{ Identity: installTarget.fileName, Version: String(installTarget.id) }]);
+          return;
+        }
+        return PreviewCurseForgeFile(selectedVersion, Number(installTarget.modId || id), installTarget.id, installTarget.releaseType || 0)
+          .then(plan => { if (live) { setDependencyPlanAsPackage(true); setDependencyPlan(plan || []); } });
+      })
       .catch(e => { if (live) setDependencyPlanError(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
   }, [selectedVersion, installTarget, installStep, isShader, id]);
@@ -505,9 +520,14 @@ const CurseForgeModPage: React.FC = () => {
     try {
       asPackage = Boolean(await CurseForgeInstallsAsPackage(version, file.fileName));
     } catch (e) {
-      console.warn("Failed to check whether the file installs as a package", e);
+      setInstallError(e instanceof Error ? e.message : String(e));
+      return;
     } finally {
       choosingRouteRef.current = false;
+    }
+    if (asPackage !== dependencyPlanAsPackage) {
+      setInstallError("導入先の状態が変わりました。導入計画を再確認してください。");
+      return;
     }
     if (asPackage) {
       await installAsPackage(file, version);
@@ -1512,10 +1532,10 @@ const CurseForgeModPage: React.FC = () => {
             </ModalDescription>
             <div className="text-sm break-all">導入ファイル: {installTarget?.fileName}</div>
             <div className="text-sm">対応バージョン: {installTarget?.gameVersions?.join(", ") || "不明"}</div>
-            <div className="text-sm">必須依存 Mod ID: {installTarget?.dependencies?.filter(d => d.relationType === 3).map(d => d.modId).join(", ") || "なし"}。パッケージ導入時に依存関係も処理します。</div>
+            <div className="text-sm">必須依存 Mod ID: {installTarget?.dependencies?.filter(d => d.relationType === 3).map(d => d.modId).join(", ") || "なし"}。パッケージ対応インスタンスでは依存関係も処理します。</div>
             {!isShader && selectedVersion && !dependencyPlan && !dependencyPlanError && <div role="status" className="text-sm">導入計画と必須依存 Mod を確認中…</div>}
             {dependencyPlanError && <div role="alert" className="text-danger text-sm">依存関係を解決できません: {dependencyPlanError}</div>}
-            {dependencyPlan && <div className="text-sm"><div>導入計画（依存 Mod を含む）:</div><ul className="list-disc pl-5">{dependencyPlan.map(p => <li key={p.Identity}>{p.Identity} @ {p.Version}</li>)}</ul></div>}
+            {dependencyPlan && <div className="text-sm"><div>導入計画:</div><ul className="list-disc pl-5">{dependencyPlan.map(p => <li key={p.Identity}>{p.Identity} @ {p.Version}</li>)}</ul></div>}
             <label className="text-sm flex gap-2"><input type="checkbox" checked={dependenciesReviewed} onChange={e => setDependenciesReviewed(e.target.checked)} />ファイル、導入先、必須依存 Mod を確認しました</label>
             {installError && <div role="alert" className="text-danger text-sm">{installError}</div>}
             <Select
