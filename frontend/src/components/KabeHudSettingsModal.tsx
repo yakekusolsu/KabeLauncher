@@ -43,6 +43,8 @@ export function KabeHudSettingsModal({ isOpen, instanceName, onClose }: {
         return label("disabled", "Enable KabeJavaUI first.", "先に KabeJavaUI を有効化してください。");
       case "ERR_KABE_HUD_PACK":
         return label("packError", "The KabeJavaUI resource pack is missing or invalid.", "KabeJavaUI のリソースが見つからないか、破損しています。");
+      case "ERR_KABE_HUD_UNSUPPORTED_VERSION":
+        return label("unsupported", "KabeJavaUI currently supports Minecraft 1.26.60.5 GDK x64 only. Disable it before launching another version.", "KabeJavaUI は現在 Minecraft 1.26.60.5 の GDK x64 のみ対象です。ほかのバージョンでは無効化してください。");
       default:
         return label("failed", "Could not read or apply HUD settings.", "HUD 設定の読み込み・適用に失敗しました。");
     }

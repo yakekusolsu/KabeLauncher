@@ -14,6 +14,11 @@ on:
   # release.yml builds the tagged commit through this workflow.
   workflow_call:
   workflow_dispatch:
+    inputs:
+      build_macos:
+        description: Build the optional macOS artifact (requires an available ARM64 runner)
+        type: boolean
+        default: false
 
 # A newer push to the same pull request makes the older run pointless, so it
 # is cancelled; runs on main and release builds always finish. The event name
@@ -57,6 +62,41 @@ jobs:
           name: native-loader-windows-x64
           path: internal/leviloader/LeviLauncher.dll
           retention-days: 1
+          if-no-files-found: error
+
+  hud-dll:
+    name: Kabe Java UI (windows/x64)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: "3.0.9"
+
+      - name: Build client HUD DLL
+        working-directory: native/kabe-java-ui
+        shell: bash
+        run: |
+          xmake f -p windows -a x64 -m release -y
+          xmake -y
+          test -f dist/KabeJavaUI.dll
+
+      - name: Test assets and package the DLL
+        working-directory: native/kabe-java-ui
+        shell: bash
+        run: |
+          python -m unittest discover -s tests -v
+          python tools/package.py --dll dist/KabeJavaUI.dll --mcmod dist/KabeJavaUI.mcmod
+
+      - name: Upload HUD DLL and installable mod
+        uses: actions/upload-artifact@v7
+        with:
+          name: KabeJavaUI-windows-x64
+          path: |
+            native/kabe-java-ui/dist/KabeJavaUI.dll
+            native/kabe-java-ui/dist/KabeJavaUI.mcmod
           if-no-files-found: error
 
   quality:
@@ -267,6 +307,9 @@ jobs:
 
   build-macos:
     name: Build (darwin/arm64)
+    # macos-15 was queued without a runner for the previous manual run. Keep
+    # Windows checks independent; run macOS explicitly or for a tagged release.
+    if: github.event_name == 'workflow_call' || (github.event_name == 'workflow_dispatch' && inputs.build_macos)
     needs: native
     runs-on: macos-15
     steps:

@@ -14,8 +14,10 @@ import (
 
 	"github.com/liteldev/LeviLauncher/internal/apppath"
 	"github.com/liteldev/LeviLauncher/internal/fsx"
+	"github.com/liteldev/LeviLauncher/internal/kabehud"
 	"github.com/liteldev/LeviLauncher/internal/types"
 	"github.com/liteldev/LeviLauncher/internal/utils"
+	"github.com/liteldev/LeviLauncher/internal/versions"
 )
 
 func GetMods(mcname string) (result []types.ModInfo) {
@@ -351,6 +353,14 @@ func ImportZipToMods(mcname string, data []byte, overwrite bool) string {
 	if errCode != "" {
 		return errCode
 	}
+	isKabeHUD := manifest.Name == "KabeJavaUI" && manifest.Type == "native" &&
+		strings.EqualFold(manifest.Entry, "KabeJavaUI.dll")
+	if isKabeHUD {
+		meta, err := versions.ReadMeta(root)
+		if err != nil || !kabehud.Supports(meta.GameVersion, versions.DetectPackageType(root, meta)) {
+			return "ERR_KABE_HUD_UNSUPPORTED_VERSION"
+		}
+	}
 	modFolderName := strings.TrimSpace(manifest.Name)
 	if manifestDir != "" {
 		modFolderName = path.Base(manifestDir)
@@ -408,7 +418,23 @@ func ImportZipToMods(mcname string, data []byte, overwrite bool) string {
 			return "ERR_READ_ZIP_ENTRY"
 		}
 	}
+	if isKabeHUD {
+		if _, err := kabehud.Load(stagingRoot); err != nil {
+			return "ERR_KABE_HUD_PACK"
+		}
+	}
 
+	if isKabeHUD && overwrite && utils.DirExists(targetRoot) {
+		if err := kabehud.PrepareUpdate(targetRoot, stagingRoot); err != nil {
+			return "ERR_KABE_HUD_PACK"
+		}
+		if utils.FileExists(filepath.Join(targetRoot, "manifest.json.close")) &&
+			!utils.FileExists(filepath.Join(targetRoot, "manifest.json")) {
+			if err := os.Rename(filepath.Join(stagingRoot, "manifest.json"), filepath.Join(stagingRoot, "manifest.json.close")); err != nil {
+				return "ERR_WRITE_FILE"
+			}
+		}
+	}
 	return replaceImportedMod(stagingRoot, targetRoot, overwrite)
 }
 

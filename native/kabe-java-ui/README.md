@@ -12,13 +12,13 @@ UI は Mod に同梱するリソースパックの JSON UI と画像で実装し
 
 ## ビルド
 
-Windows x64、Visual Studio の C++ ビルド環境、clang-cl、xmake、Python 3 を用意します。LeviLamina SDK とゲームに互換性のあるバージョンを使用してください。必要に応じて xmake.lua の levilamina 依存バージョンを固定してください。
+Windows x64、Visual Studio の C++ ビルド環境、clang-cl、xmake 3.0.9、Python 3 を用意します。SDK は LeviLamina クライアント 26.60.14 に固定しています。対応ゲームは Minecraft 1.26.60.5 GDK x64 のみです。詳細は [Windows 実機検証ガイド](WINDOWS_VERIFICATION.md) を参照してください。
 
 ```powershell
 cd native/kabe-java-ui
 xmake f -p windows -a x64 -m release
 xmake build
-python tools/package.py --dll <生成されたKabeJavaUI.dllのパス> --mcmod dist/KabeJavaUI.mcmod
+python tools/package.py --dll dist/KabeJavaUI.dll --mcmod dist/KabeJavaUI.mcmod
 ```
 
 生成した .mcmod を壁ランチャーからインポートし、対応する LeviLamina クライアントで起動します。パッケージには DLL、manifest.json、resource_packs/KabeJavaUI が含まれます。Mod を無効化して再起動すると UI 変更も無効になります。

@@ -6,9 +6,9 @@ version: "3"
 # This information is used to generate the build assets.
 info:
   companyName: "LeviMC" # The name of the company
-  productName: "LeviLauncher" # The name of the application
+  productName: "壁ランチャー" # The name of the application
   productIdentifier: "org.levimc.launcher" # The unique product identifier
-  description: "A Minecraft Launcher" # The application description
+  description: "壁ランチャー - Minecraft Bedrock launcher" # The application description
   copyright: "(c) 2024-2026, LeviMC" # Copyright text
   comments: "Some Product Comments" # Comments
   version: "1.2.0-beta.7" # The application version

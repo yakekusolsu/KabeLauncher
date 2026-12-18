@@ -978,6 +978,7 @@
     "ERR_NOT_FOUND_EXE": "ゲームの実行ファイルが見つかりません",
     "ERR_WRITE_TARGET": "インスタンスフォルダーに書き込めません",
     "ERR_LAUNCH_GAME": "ゲームが正常に起動しませんでした",
+    "ERR_KABE_HUD_UNSUPPORTED_VERSION": "KabeJavaUI は Minecraft 1.26.60.5 GDK x64 のみ対応します。Mod を無効化するか、対応インスタンスを選択してください。",
     "ERR_GAME_CRASH_DURING_LAUNCH": "起動中にゲームがクラッシュしました",
     "ERR_WAIT_KERNEL_TIMEOUT": "ゲームの起動待機がタイムアウトしました",
     "ERR_COPY_WALK": "コピー対象のファイルを読み取れません",

@@ -13,6 +13,7 @@ import (
 
 	"github.com/liteldev/LeviLauncher/internal/eventsink"
 	"github.com/liteldev/LeviLauncher/internal/gdk"
+	"github.com/liteldev/LeviLauncher/internal/kabehud"
 	"github.com/liteldev/LeviLauncher/internal/launch"
 	"github.com/liteldev/LeviLauncher/internal/leviloader"
 	"github.com/liteldev/LeviLauncher/internal/mods"
@@ -29,6 +30,14 @@ func (l *Launcher) Launch(ctx context.Context, name string, checkRunning bool) s
 		return errCode
 	}
 	meta, _ := versions.ReadMeta(dir)
+	for _, mod := range mods.GetMods(name) {
+		if mod.Name == "KabeJavaUI" && mod.Type == "native" &&
+			strings.EqualFold(mod.Entry, "KabeJavaUI.dll") &&
+			utils.FileExists(filepath.Join(dir, "mods", mod.Folder, "manifest.json")) &&
+			!kabehud.Supports(meta.GameVersion, versions.DetectPackageType(dir, meta)) {
+			return "ERR_KABE_HUD_UNSUPPORTED_VERSION"
+		}
+	}
 	if versions.DetectPackageType(dir, meta) == versions.PackageTypeUWP {
 		manifest, err := uwp.ReadManifest(dir)
 		if err != nil {

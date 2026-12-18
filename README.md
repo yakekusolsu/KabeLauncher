@@ -1,6 +1,6 @@
 # 壁ランチャー / KabeLauncher
 
-壁ランチャーは [LeviLauncher](https://github.com/LiteLDev/LeviLauncher) を基にした、Java版に慣れたプレイヤー向けの統合版ランチャーです。現在は画面の名称とアイコン、視野角プリセットを追加しています。ゲーム内UIやFabric Modの互換性は未実装です。
+壁ランチャーは [LeviLauncher](https://github.com/LiteLDev/LeviLauncher) を基にした、Java版に慣れたプレイヤー向けの統合版ランチャーです。ロゴ、視野角プリセット、Java 風 HUD の設定画面を備えています。Java 風 HUD は別途 KabeJavaUI Mod の導入が必要で、ゲーム内の実機検証は進行中です。対応条件と導入・確認・削除手順は [Windows 実機検証ガイド](native/kabe-java-ui/WINDOWS_VERIFICATION.md) を参照してください。Fabric Mod の互換性はありません。
 
 ## Java版風の視野角
 

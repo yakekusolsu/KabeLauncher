@@ -1,6 +1,8 @@
 add_rules("mode.debug", "mode.release")
 add_repositories("levimc-repo https://github.com/LiteLDev/xmake-repo.git")
-add_requires("levilamina", {configs = {target_type = "client"}})
+-- Build against the client SDK for the only game line validated by the
+-- packaged JSON UI fixtures. Update this together with compatibility.go.
+add_requires("levilamina 26.60.14", {configs = {target_type = "client"}})
 add_requires("levibuildscript")
 
 if not has_config("vs_runtime") then
@@ -10,6 +12,7 @@ end
 target("KabeJavaUI")
     add_rules("@levibuildscript/linkrule")
     set_kind("shared")
+    set_targetdir("dist")
     set_languages("c++20")
     add_packages("levilamina")
     add_files("src/*.cpp")

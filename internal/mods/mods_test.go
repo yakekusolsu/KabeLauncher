@@ -11,7 +11,9 @@ import (
 	json "github.com/goccy/go-json"
 
 	"github.com/liteldev/LeviLauncher/internal/apppath"
+	"github.com/liteldev/LeviLauncher/internal/kabehud"
 	"github.com/liteldev/LeviLauncher/internal/types"
+	"github.com/liteldev/LeviLauncher/internal/versions"
 )
 
 func TestUpdateModManifestUpdatesEnabledManifest(t *testing.T) {
@@ -576,6 +578,49 @@ func setupModsTestVersionsDir(t *testing.T) string {
 		t.Fatalf("resolve versions dir: %v", err)
 	}
 	return versionsDir
+}
+
+func TestKabeHUDImportVersionAndUpdate(t *testing.T) {
+	versionsDir := setupModsTestVersionsDir(t)
+	instanceDir := filepath.Join(versionsDir, "Demo")
+	if err := os.MkdirAll(instanceDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	pack := makeModsTestZip(t, map[string]string{
+		"manifest.json":  `{"name":"KabeJavaUI","entry":"KabeJavaUI.dll","version":"0.1.0","type":"native"}`,
+		"KabeJavaUI.dll": "DLL fixture",
+		"resource_packs/KabeJavaUI/manifest.json": `{"header":{"uuid":"72bc0bdf-8514-4d02-9c37-37d4eb617d91"}}`,
+		"config/kabe-java-ui.json":                `{"show_hotbar_numbers":true,"selection_style":"classic","inventory_layout":"java"}`,
+	})
+	if err := versions.WriteMeta(instanceDir, versions.VersionMeta{GameVersion: "1.26.70.3", PackageType: "gdk"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := ImportZipToMods("Demo", pack, false); got != "ERR_KABE_HUD_UNSUPPORTED_VERSION" {
+		t.Fatalf("unsupported import: %q", got)
+	}
+	if err := versions.WriteMeta(instanceDir, versions.VersionMeta{GameVersion: kabehud.SupportedGameVersion, PackageType: "gdk"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := ImportZipToMods("Demo", pack, false); got != "" {
+		t.Fatalf("initial import: %q", got)
+	}
+	modRoot := filepath.Join(instanceDir, "mods", "KabeJavaUI")
+	want := kabehud.Settings{ShowHotbarNumbers: false, SelectionStyle: "vanilla", InventoryLayout: "bedrock"}
+	if err := kabehud.Apply(modRoot, want); err != nil {
+		t.Fatal(err)
+	}
+	if got := DisableMod("Demo", "KabeJavaUI"); got != "" {
+		t.Fatalf("disable: %q", got)
+	}
+	if got := ImportZipToMods("Demo", pack, true); got != "" {
+		t.Fatalf("update: %q", got)
+	}
+	if got, err := kabehud.Load(modRoot); err != nil || got != want {
+		t.Fatalf("settings lost on update: %+v, %v", got, err)
+	}
+	if _, err := os.Stat(filepath.Join(modRoot, "manifest.json.close")); err != nil {
+		t.Fatalf("disabled state lost: %v", err)
+	}
 }
 
 func TestImportDllToModsRejectsNamesOutsideMods(t *testing.T) {

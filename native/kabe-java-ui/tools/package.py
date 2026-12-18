@@ -121,6 +121,7 @@ def generate_pack(pack, settings=None):
 
 
 def package(dll, output, settings=None):
+    settings = validate_settings(settings)
     if not dll.is_file() or dll.suffix.lower() != ".dll":
         raise ValueError("--dll must point to the built Windows client DLL")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -129,9 +130,12 @@ def package(dll, output, settings=None):
     with tempfile.TemporaryDirectory() as temp:
         pack = Path(temp) / "resource_packs" / "KabeJavaUI"
         generate_pack(pack, settings)
+        config = Path(temp) / "config" / "kabe-java-ui.json"
+        write_json(config, settings)
         with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.write(ROOT / "manifest.json", "manifest.json")
             archive.write(dll, "KabeJavaUI.dll")
+            archive.write(config, "config/kabe-java-ui.json")
             for path in sorted(pack.rglob("*")):
                 if path.is_file():
                     archive.write(path, path.relative_to(Path(temp)).as_posix())

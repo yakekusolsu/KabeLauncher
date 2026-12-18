@@ -29,6 +29,9 @@ logs
 bin
 /native/*
 !/native/levilauncher/
+!/native/kabe-java-ui/
+/native/kabe-java-ui/dist/
+/native/kabe-java-ui/.xmake/
 !/native/macos/
 # Built from native/levilauncher by `task common:build:native` and embedded with go:embed.
 /internal/leviloader/LeviLauncher.dll

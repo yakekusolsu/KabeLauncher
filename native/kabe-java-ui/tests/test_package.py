@@ -30,6 +30,7 @@ class PackageTests(unittest.TestCase):
             with zipfile.ZipFile(output) as archive:
                 self.assertIn("manifest.json", archive.namelist())
                 self.assertIn("KabeJavaUI.dll", archive.namelist())
+                self.assertEqual(json.loads(archive.read("config/kabe-java-ui.json")), module.DEFAULT_SETTINGS)
                 base = "resource_packs/KabeJavaUI/"
                 manifest = json.loads(archive.read(base + "manifest.json"))
                 self.assertNotEqual(manifest["header"]["uuid"], manifest["modules"][0]["uuid"])
