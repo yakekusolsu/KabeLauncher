@@ -1,4 +1,8 @@
 {
+  "kabe": {
+    "javaFovTitle": "Java-style field of view",
+    "javaFovHelp": "Stage a field of view, then save. Close Minecraft before saving."
+  },
   "file_open": {
     "target": "Target instance",
     "isolated": "Content will be imported into this instance’s isolated game data.",
