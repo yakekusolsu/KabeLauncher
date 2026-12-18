@@ -160,7 +160,7 @@ inline constexpr std::size_t kFeatureCount = sizeof(kFeatures) / sizeof(kFeature
 	if e = os.WriteFile(filepath.Join(dir, "config", "bridge.json"), append(b, '\n'), 0644); e != nil {
 		return e
 	}
-	manifest := map[string]string{"name": p.ModName, "entry": "KabeFabricBridge.dll", "version": "0.1.0", "type": "native", "author": "KabeLauncher", "description": "Generated HUD bridge for " + p.IR.SourceID}
+	manifest := map[string]string{"name": p.ModName, "entry": "KabeFabricBridge.dll", "version": "0.1.0", "type": "native", "platform": "client", "author": "KabeLauncher", "description": "Generated HUD bridge for " + p.IR.SourceID}
 	b, e = json.MarshalIndent(manifest, "", "  ")
 	if e != nil {
 		return e

@@ -18,6 +18,8 @@
 
 **対応ゲーム:** Windows x64 GDK 版 Minecraft **1.26.60.5** と LeviLamina **26.60.14** の組合せに限定します。UWP、他のゲームバージョン、Android、サーバー版では導入を止めます。描画が HUD の上に重なるか、入力コードが期待通りかは Windows 実機の確認が必要です。現時点でゲーム内動作を保証しません。
 
+生成 Mod の `manifest.json` は `platform: client` を指定します。DLL の `load()` でもゲーム版と LeviLamina クライアント版を確認し、一致しなければ読み込みを停止してログに理由を残します。
+
 ### 未対応
 
 - Java bytecode、Fabric API、Mixin の自動変換や実行

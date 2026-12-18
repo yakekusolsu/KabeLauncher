@@ -16,6 +16,11 @@ inline bool supportedGame() {
     return v.major == 26 && v.minor == 60 && v.patch == 5;
 }
 
+inline bool supportedLoader() {
+    auto const v = ll::getLoaderVersion();
+    return ll::isClient() && v.major == 26 && v.minor == 60 && v.patch == 14;
+}
+
 inline void drawText(ll::event::BeforeUIRenderEvent& event, Style const& style, std::string text) {
     auto& context = event.uiRenderContext();
     unsigned rgb = static_cast<unsigned>(std::stoul(style.color.substr(1), nullptr, 16));

@@ -68,6 +68,10 @@ public:
       mod_->getLogger().error("Kabe Fabric Bridge supports Minecraft 1.26.60.5 only; found {}", v.to_string());
       return false;
     }
+    if (!api::supportedLoader()) {
+      mod_->getLogger().error("Kabe Fabric Bridge requires LeviLamina 26.60.14 client; found {}", ll::getLoaderVersion().to_string());
+      return false;
+    }
     auto file = mod_->getConfigDir() / "bridge.json";
     std::ifstream in(file); if (!in) { mod_->getLogger().error("Bridge config is missing: {}", file.string()); return false; }
     try {

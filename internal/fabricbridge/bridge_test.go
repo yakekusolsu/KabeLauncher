@@ -87,6 +87,14 @@ func TestParseGeneratePackage(t *testing.T) {
 	if e = json.Unmarshal(b, &config); e != nil || config["sourceId"] != "samplehud" {
 		t.Fatalf("bad config: %v", e)
 	}
+	b, e = os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	var manifest map[string]any
+	if e = json.Unmarshal(b, &manifest); e != nil || manifest["platform"] != "client" {
+		t.Fatalf("client manifest: %v", e)
+	}
 	if _, e = Package(dir); e == nil {
 		t.Fatal("packaged without a DLL")
 	}
