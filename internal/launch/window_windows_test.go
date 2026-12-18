@@ -116,6 +116,12 @@ func TestGameWindowUsesProcessIdentityAndPresentation(t *testing.T) {
 	if err := windows.DwmSetWindowAttribute(hwnd, windows.DWMWA_CLOAK, unsafe.Pointer(&cloaked), 4); err != nil {
 		t.Fatal(err)
 	}
+	// DWM may apply the uncloaking on the next composition frame. The
+	// fixture's initial presentation above already waits for that frame.
+	deadline = time.Now().Add(2 * time.Second)
+	for !isGameWindowVisible(pids) && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if !isGameWindowVisible(pids) {
 		t.Fatal("uncloaked game window was not detected")
 	}
