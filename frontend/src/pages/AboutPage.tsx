@@ -24,7 +24,7 @@ export default function AboutPage() {
   const { t } = useTranslation();
   const [isAnimating, setIsAnimating] = useState(true);
 
-  const repoUrl = "https://github.com/LiteLDev/LeviLauncher";
+  const repoUrl = "https://github.com/yakekusolsu/KabeLauncher";
   const orgUrl = "https://github.com/LiteLDev";
   const licenseUrl = `${repoUrl}/blob/HEAD/COPYING`;
 
