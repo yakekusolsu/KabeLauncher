@@ -184,9 +184,9 @@ func (s *darwinStartupDiagnostics) HandlePanic(source string, err error, stackTr
 
 func darwinStartupFailureTitle() string {
 	if oslang.IsChineseUI() {
-		return "LeviLauncher - 启动失败"
+		return "壁ランチャー - 启动失败"
 	}
-	return "LeviLauncher - Startup Failed"
+	return "壁ランチャー - Startup Failed"
 }
 
 func darwinStartupFailureMessage(logPath string) string {
@@ -346,7 +346,7 @@ func main() {
 
 	// macOS loads the Dock icon from the app bundle.
 	a := application.New(application.Options{
-		Name:        "LeviLauncher",
+		Name:        "壁ランチャー",
 		Logger:      diagnostics.Logger(),
 		LogLevel:    logLevel,
 		Description: "Minecraft Bedrock launcher",
@@ -444,7 +444,7 @@ func main() {
 
 	w := a.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:      "main",
-		Title:     "LeviLauncher",
+		Title:     "壁ランチャー",
 		Width:     winW,
 		Height:    winH,
 		MinWidth:  darwinMinWindowWidth,
