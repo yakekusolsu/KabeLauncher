@@ -79,9 +79,20 @@ jobs:
         working-directory: native/kabe-java-ui
         shell: bash
         run: |
-          xmake f -p windows -a x64 -m release -y
-          xmake -y
+          xmake f -p windows -a x64 -m release -y -vD
+          xmake -y -vD
           test -f dist/KabeJavaUI.dll
+
+      - name: Show dependency build log on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          $logs = Get-ChildItem "$env:LOCALAPPDATA\.xmake\cache\packages" -Recurse -Filter install.txt -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'levilamina' }
+          foreach ($log in $logs) {
+            Write-Host "Dependency log: $($log.FullName)"
+            Get-Content $log.FullName -Tail 160
+          }
 
       - name: Test assets and package the DLL
         working-directory: native/kabe-java-ui
