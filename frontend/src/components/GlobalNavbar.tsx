@@ -136,7 +136,7 @@ export const GlobalNavbar: React.FC<GlobalNavbarProps> = ({
           </div>
           <div className="hidden sm:flex flex-col leading-none gap-0.5">
             <p className="font-bold text-[16px] tracking-tight text-brand-700 dark:text-brand-300">
-              LeviLauncher
+              壁ランチャー
             </p>
             <div className="flex items-center gap-2">
               {isBeta && (
