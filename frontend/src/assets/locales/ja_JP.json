@@ -1,4 +1,8 @@
 {
+  "kabe": {
+    "javaFovTitle": "Java版風の視野角",
+    "javaFovHelp": "視野角を選び、保存してください。保存前に Minecraft を終了してください。"
+  },
   "app": {
     "administrator": "管理者",
     "administrator_description": "管理者権限で実行中です。サインインには Windows 認証を直接使用します。アカウントを選択するには、管理者権限なしでアプリを再起動してください。",
