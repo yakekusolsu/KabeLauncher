@@ -2,15 +2,36 @@
 import argparse
 import json
 from pathlib import Path
-import shutil
 import struct
-import uuid
 import zipfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADER_ID = "72bc0bdf-8514-4d02-9c37-37d4eb617d91"
 MODULE_ID = "c9088c20-d1ee-40a7-a1b8-5c7bf01392f7"
+DEFAULT_SETTINGS = {
+    "show_hotbar_numbers": True,
+    "selection_style": "classic",
+    "inventory_layout": "java",
+}
+
+
+def validate_settings(value=None):
+    if value is None:
+        return DEFAULT_SETTINGS.copy()
+    if not isinstance(value, dict):
+        raise ValueError("Settings must be a JSON object")
+    unknown = set(value) - set(DEFAULT_SETTINGS)
+    if unknown:
+        raise ValueError("Unknown settings: " + ", ".join(sorted(unknown)))
+    result = {**DEFAULT_SETTINGS, **value}
+    if type(result["show_hotbar_numbers"]) is not bool:
+        raise ValueError("show_hotbar_numbers must be a boolean")
+    if result["selection_style"] not in ("classic", "vanilla"):
+        raise ValueError("selection_style must be classic or vanilla")
+    if result["inventory_layout"] not in ("java", "bedrock"):
+        raise ValueError("inventory_layout must be java or bedrock")
+    return result
 
 
 def write_json(path, value):
@@ -41,7 +62,13 @@ def selected_slot_png():
             + chunk(b"IEND", b""))
 
 
-def hotbar_patch():
+def hotbar_patch(settings=None):
+    settings = validate_settings(settings)
+    patch = {"namespace": "hud"}
+    if settings["selection_style"] == "classic":
+        patch["hotbar_slot_selected_image"] = {"texture": "textures/kabe_java_ui/selected"}
+    if not settings["show_hotbar_numbers"]:
+        return patch if len(patch) > 1 else None
     labels = []
     for index in range(9):
         labels.append({f"kabe_slot_{index + 1}": {
@@ -50,10 +77,7 @@ def hotbar_patch():
             "size": [8, 8], "anchor_from": "top_left", "anchor_to": "top_left",
             "offset": [1 + index * 20, 0], "layer": 12
         }})
-    return {
-        "namespace": "hud",
-        "hotbar_slot_selected_image": {"texture": "textures/kabe_java_ui/selected"},
-        "hotbar_grid_frame": {"modifications": [{
+    patch["hotbar_grid_frame"] = {"modifications": [{
             "array_name": "controls", "operation": "insert_back",
             "value": [{"kabe_slot_numbers": {
                 "type": "panel", "size": ["100%", "100%"], "layer": 12,
@@ -61,7 +85,7 @@ def hotbar_patch():
                 "controls": labels
             }}]
         }]}
-    }
+    return patch
 
 
 def inventory_patch():
@@ -75,21 +99,28 @@ def inventory_patch():
     }
 
 
-def generate_pack(pack):
+def generate_pack(pack, settings=None):
+    settings = validate_settings(settings)
+    if pack.exists() and any(pack.iterdir()):
+        raise ValueError("Output pack directory must be empty")
     write_json(pack / "manifest.json", {
         "format_version": 2,
         "header": {"name": "Kabe Java UI", "description": "Java-inspired client UI",
                    "uuid": HEADER_ID, "version": [0, 1, 0], "min_engine_version": [1, 21, 0]},
         "modules": [{"type": "resources", "uuid": MODULE_ID, "version": [0, 1, 0]}]
     })
-    write_json(pack / "ui" / "hud_screen.json", hotbar_patch())
-    write_json(pack / "ui" / "inventory_screen.json", inventory_patch())
-    texture = pack / "textures" / "kabe_java_ui" / "selected.png"
-    texture.parent.mkdir(parents=True, exist_ok=True)
-    texture.write_bytes(selected_slot_png())
+    hud = hotbar_patch(settings)
+    if hud is not None:
+        write_json(pack / "ui" / "hud_screen.json", hud)
+    if settings["inventory_layout"] == "java":
+        write_json(pack / "ui" / "inventory_screen.json", inventory_patch())
+    if settings["selection_style"] == "classic":
+        texture = pack / "textures" / "kabe_java_ui" / "selected.png"
+        texture.parent.mkdir(parents=True, exist_ok=True)
+        texture.write_bytes(selected_slot_png())
 
 
-def package(dll, output):
+def package(dll, output, settings=None):
     if not dll.is_file() or dll.suffix.lower() != ".dll":
         raise ValueError("--dll must point to the built Windows client DLL")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -97,7 +128,7 @@ def package(dll, output):
     import tempfile
     with tempfile.TemporaryDirectory() as temp:
         pack = Path(temp) / "resource_packs" / "KabeJavaUI"
-        generate_pack(pack)
+        generate_pack(pack, settings)
         with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.write(ROOT / "manifest.json", "manifest.json")
             archive.write(dll, "KabeJavaUI.dll")
@@ -108,16 +139,24 @@ def package(dll, output):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--config", type=Path, help="Optional JSON settings file")
     parser.add_argument("--preview", type=Path, help="Write a resource pack to this directory")
     parser.add_argument("--dll", type=Path)
     parser.add_argument("--mcmod", type=Path)
     args = parser.parse_args()
     if bool(args.dll) != bool(args.mcmod) or not (args.preview or args.dll):
         parser.error("Use --preview DIR and/or --dll FILE --mcmod FILE")
-    if args.preview:
-        generate_pack(args.preview)
-    if args.dll:
-        package(args.dll, args.mcmod)
+    try:
+        raw = json.loads(args.config.read_text(encoding="utf-8")) if args.config else {}
+        if not isinstance(raw, dict):
+            raise ValueError("Settings must be a JSON object")
+        settings = validate_settings(raw)
+        if args.preview:
+            generate_pack(args.preview, settings)
+        if args.dll:
+            package(args.dll, args.mcmod, settings)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
 
 
 if __name__ == "__main__":
