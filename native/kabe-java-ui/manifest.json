@@ -1,0 +1,8 @@
+{
+  "name": "KabeJavaUI",
+  "entry": "KabeJavaUI.dll",
+  "version": "0.1.0",
+  "type": "native",
+  "author": "yakekusolsu",
+  "description": "Java-inspired HUD and inventory presentation for KabeLauncher (client)."
+}
