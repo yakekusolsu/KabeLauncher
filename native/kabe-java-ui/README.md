@@ -14,6 +14,8 @@ UI は Mod に同梱するリソースパックの JSON UI と画像で実装し
 
 Windows x64、Visual Studio の C++ ビルド環境、clang-cl、xmake 3.0.9、Python 3 を用意します。SDK は LeviLamina クライアント 26.60.14 に固定しています。対応ゲームは Minecraft 1.26.60.5 GDK x64 のみです。詳細は [Windows 実機検証ガイド](WINDOWS_VERIFICATION.md) を参照してください。
 
+Windows 2022 CI の clang-cl と MSVC 14.44 では、LeviLamina 26.60.14 の `ExecuteCommandEvent.cpp` が不完全型を削除するエラーになります。同梱のローカル xmake レシピは、ダウンロードした SDK ソースに必要な4ヘッダーを先に読み込ませてからビルドします。ゲーム本体やインストール済みの LeviLamina は変更しません。
+
 ```powershell
 cd native/kabe-java-ui
 xmake f -p windows -a x64 -m release

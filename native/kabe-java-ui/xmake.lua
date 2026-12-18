@@ -1,4 +1,5 @@
 add_rules("mode.debug", "mode.release")
+add_repositories("kabe-repo " .. path.join(os.scriptdir(), "xmake-repo"))
 add_repositories("levimc-repo https://github.com/LiteLDev/xmake-repo.git")
 -- Build against the client SDK for the only game line validated by the
 -- packaged JSON UI fixtures. Update this together with compatibility.go.
