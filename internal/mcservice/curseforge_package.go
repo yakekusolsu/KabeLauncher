@@ -2,6 +2,7 @@ package mcservice
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	cftypes "github.com/liteldev/LeviLauncher/internal/curseforge/client/types"
 	"github.com/liteldev/LeviLauncher/internal/pkgcore/engine"
 	"github.com/liteldev/LeviLauncher/internal/pkgcore/install"
+	"github.com/liteldev/LeviLauncher/internal/pkgmgr"
 )
 
 // curseForgePackageID is the package of a CurseForge project, whose
@@ -61,6 +63,20 @@ func InstallCurseForgeFile(ctx context.Context, targetName string, projectID, fi
 	}
 	return InstallPackage(ctx, targetName, curseForgePackageID(projectID),
 		engine.CurseForgeFileVersion(fileID, releaseType))
+}
+
+// PreviewCurseForgeFile asks the same resolver used by installation to
+// compute the project and required dependencies without changing the target.
+func PreviewCurseForgeFile(ctx context.Context, targetName string, projectID, fileID, releaseType int64) ([]pkgmgr.PlannedPackage, error) {
+	if projectID <= 0 || fileID <= 0 {
+		return nil, errors.New("invalid CurseForge file")
+	}
+	targetDir, code := pkgResolveTargetDir(targetName)
+	if code != "" {
+		return nil, errors.New(code)
+	}
+	identifier := curseForgePackageID(projectID) + "@" + engine.CurseForgeFileVersion(fileID, releaseType)
+	return pkgPlanPackages(ctx, targetDir, false, []string{identifier})
 }
 
 // CurseForgeFileGroups maps the id of each file of files that is installed

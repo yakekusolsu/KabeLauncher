@@ -69,6 +69,23 @@ func TestInstallCurseForgeFileInstallsThePackageOfTheFile(t *testing.T) {
 	}
 }
 
+func TestPreviewCurseForgeFileUsesDryRunWithExactVersion(t *testing.T) {
+	restorePackageQueryDeps(t)
+	pkgResolveTargetDir = func(string) (string, string) { return `C:\demo`, "" }
+	called := false
+	pkgPlanPackages = func(_ context.Context, dir string, update bool, packages []string) ([]pkgmgr.PlannedPackage, error) {
+		called = true
+		if dir != `C:\demo` || update || !reflect.DeepEqual(packages, []string{"curseforge.com/123@456.0.0-beta"}) {
+			t.Fatalf("plan: %q %v %v", dir, update, packages)
+		}
+		return []pkgmgr.PlannedPackage{{Identity: "curseforge.com/999", Version: "1.0.0"}, {Identity: "curseforge.com/123", Version: "456.0.0-beta"}}, nil
+	}
+	got, err := PreviewCurseForgeFile(context.Background(), "Demo", 123, 456, 2)
+	if err != nil || !called || len(got) != 2 {
+		t.Fatalf("plan = %v, %v, called %v", got, err, called)
+	}
+}
+
 func TestCurseForgeFileGroupsSkipsFilesTheAPICannotDownload(t *testing.T) {
 	at := time.Date(2026, 11, 9, 10, 0, 0, 0, time.UTC)
 	file := func(id int, name string, available bool) cftypes.File {

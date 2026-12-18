@@ -198,6 +198,10 @@ func (a *Minecraft) InstallCurseForgeFile(targetName string, projectID int64, fi
 	return mcservice.InstallCurseForgeFile(a.ctx, targetName, projectID, fileID, releaseType)
 }
 
+func (a *Minecraft) PreviewCurseForgeFile(targetName string, projectID, fileID, releaseType int64) ([]pkgmgr.PlannedPackage, error) {
+	return mcservice.PreviewCurseForgeFile(a.ctx, targetName, projectID, fileID, releaseType)
+}
+
 // EnsureArke installs Arke, which runs Java Edition shader packs, into an
 // instance unless it is installed, before a shader pack is installed.
 func (a *Minecraft) EnsureArke(targetName string) string {

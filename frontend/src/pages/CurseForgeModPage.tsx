@@ -48,6 +48,7 @@ import {
   CurseForgeInstallsAsPackage,
   GetCurseForgeFileGroups,
   InstallCurseForgeFile,
+  PreviewCurseForgeFile,
   GetPackageReadme,
   EnsureArke,
 } from "bindings/github.com/liteldev/LeviLauncher/internal/app/minecraft";
@@ -163,6 +164,8 @@ const CurseForgeModPage: React.FC = () => {
   >("version_select");
   const [installTarget, setInstallTarget] = useState<ModFile | null>(null);
   const [dependenciesReviewed, setDependenciesReviewed] = useState(false);
+  const [dependencyPlan, setDependencyPlan] = useState<Array<{ Identity: string; Version: string }> | null>(null);
+  const [dependencyPlanError, setDependencyPlanError] = useState("");
   const [installedAsPackage, setInstalledAsPackage] = useState(false);
   // A shader pack (Java Edition) installs as a package into the shader pack
   // folder of Arke, which is installed first when the instance has none.
@@ -202,6 +205,17 @@ const CurseForgeModPage: React.FC = () => {
   const downloadAttemptRef = useRef(0);
   const choosingRouteRef = useRef(false);
   const { runWithPackageTask } = usePackageTaskConsole();
+
+  useEffect(() => {
+    let live = true;
+    setDependencyPlan(null);
+    setDependencyPlanError("");
+    if (!selectedVersion || !installTarget || installStep !== "version_select" || isShader) return;
+    void PreviewCurseForgeFile(selectedVersion, Number(installTarget.modId || id), installTarget.id, installTarget.releaseType || 0)
+      .then(plan => { if (live) setDependencyPlan(plan || []); })
+      .catch(e => { if (live) setDependencyPlanError(e instanceof Error ? e.message : String(e)); });
+    return () => { live = false; };
+  }, [selectedVersion, installTarget, installStep, isShader, id]);
 
   useEffect(() => () => {
     downloadAttemptRef.current++;
@@ -468,6 +482,7 @@ const CurseForgeModPage: React.FC = () => {
     const file = installTarget;
     const version = selectedVersion;
     if (!file || !version || choosingRouteRef.current) return;
+    if (!isShader && !dependencyPlan) { setInstallError("必須依存 Mod の解決を確認してください"); return; }
     if (!dependenciesReviewed) { setInstallError("導入するファイルと必須依存 Mod を確認してください"); return; }
     const targetGame = availableVersionsRef.current.find(v => v.name === version)?.gameVersion || "";
     if (!isShader && (!targetGame || !file.gameVersions?.some(v => v === targetGame || targetGame.startsWith(`${v}.`)))) {
@@ -1448,7 +1463,7 @@ const CurseForgeModPage: React.FC = () => {
                   onPress={handleVersionSelectNext}
                   variant={"primary"}
                   isDisabled={
-                    installStep === "version_select" && !selectedVersion
+                    installStep === "version_select" && (!selectedVersion || !dependenciesReviewed || (!isShader && !dependencyPlan))
                   }
                 >
                   {t("curseforge.install.next")}
@@ -1496,6 +1511,9 @@ const CurseForgeModPage: React.FC = () => {
             <div className="text-sm break-all">導入ファイル: {installTarget?.fileName}</div>
             <div className="text-sm">対応バージョン: {installTarget?.gameVersions?.join(", ") || "不明"}</div>
             <div className="text-sm">必須依存 Mod ID: {installTarget?.dependencies?.filter(d => d.relationType === 3).map(d => d.modId).join(", ") || "なし"}。パッケージ導入時に依存関係も処理します。</div>
+            {!isShader && selectedVersion && !dependencyPlan && !dependencyPlanError && <div role="status" className="text-sm">導入計画と必須依存 Mod を確認中…</div>}
+            {dependencyPlanError && <div role="alert" className="text-danger text-sm">依存関係を解決できません: {dependencyPlanError}</div>}
+            {dependencyPlan && <div className="text-sm"><div>導入計画（依存 Mod を含む）:</div><ul className="list-disc pl-5">{dependencyPlan.map(p => <li key={p.Identity}>{p.Identity} @ {p.Version}</li>)}</ul></div>}
             <label className="text-sm flex gap-2"><input type="checkbox" checked={dependenciesReviewed} onChange={e => setDependenciesReviewed(e.target.checked)} />ファイル、導入先、必須依存 Mod を確認しました</label>
             {installError && <div role="alert" className="text-danger text-sm">{installError}</div>}
             <Select
