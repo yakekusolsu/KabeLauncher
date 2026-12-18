@@ -2,7 +2,7 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -89,19 +89,19 @@ func (s *ModBrowserService) DownloadFabricJar(projectID, versionID, fileName str
 			if u.Scheme != "https" || !strings.EqualFold(u.Hostname(), "cdn.modrinth.com") || u.User != nil {
 				return "", errors.New("unsupported download host")
 			}
-			if len(f.SHA256) != 64 {
-				return "", errors.New("invalid SHA-256")
+			if len(f.SHA512) != 128 {
+				return "", errors.New("invalid SHA-512")
 			}
-			dest := filepath.Join(dir, projectID+"-"+versionID+"-"+f.SHA256[:16]+".jar")
+			dest := filepath.Join(dir, projectID+"-"+versionID+"-"+f.SHA512[:16]+".jar")
 			if stat, e := os.Stat(dest); e == nil && stat.Size() <= 128<<20 && (f.Size <= 0 || stat.Size() == f.Size) {
 				if existing, e := os.ReadFile(dest); e == nil {
-					sum := sha256.Sum256(existing)
-					if strings.EqualFold(hex.EncodeToString(sum[:]), f.SHA256) {
+					sum := sha512.Sum512(existing)
+					if strings.EqualFold(hex.EncodeToString(sum[:]), f.SHA512) {
 						return dest, nil
 					}
 				}
 			}
-			if err = downloadVerified(ctx, s.client, f.URL, dest, f.SHA256, f.Size); err != nil {
+			if err = downloadVerified(ctx, s.client, f.URL, dest, f.SHA512, f.Size); err != nil {
 				return "", err
 			}
 			return dest, nil
@@ -111,8 +111,8 @@ func (s *ModBrowserService) DownloadFabricJar(projectID, versionID, fileName str
 }
 
 func downloadVerified(ctx context.Context, client *http.Client, src, dest, want string, size int64) error {
-	if len(want) != 64 {
-		return errors.New("SHA-256 is required")
+	if len(want) != 128 {
+		return errors.New("SHA-512 is required")
 	}
 	if size < 0 || size > 128<<20 {
 		return errors.New("file exceeds 128 MiB limit")
@@ -135,7 +135,7 @@ func downloadVerified(ctx context.Context, client *http.Client, src, dest, want 
 	}
 	defer os.Remove(tmp.Name())
 	defer tmp.Close()
-	h := sha256.New()
+	h := sha512.New()
 	n, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(resp.Body, 128<<20+1))
 	if err != nil {
 		return err
@@ -147,7 +147,7 @@ func downloadVerified(ctx context.Context, client *http.Client, src, dest, want 
 		return errors.New("download size mismatch")
 	}
 	if !strings.EqualFold(hex.EncodeToString(h.Sum(nil)), want) {
-		return errors.New("SHA-256 mismatch")
+		return errors.New("SHA-512 mismatch")
 	}
 	if err = tmp.Close(); err != nil {
 		return err

@@ -6,7 +6,7 @@
 
 | 配布元 | 表示する内容 | ランチャー内の操作 |
 | --- | --- | --- |
-| Modrinth | Java Edition の Mod | 詳細とバージョンを表示。Fabric JAR の SHA-256 を検証して Fabric Bridge の**静的解析**へ渡せます。Java Mod の直接導入はできません。 |
+| Modrinth | Java Edition の Mod | 詳細とバージョンを表示。Fabric JAR の SHA-512 を検証して Fabric Bridge の**静的解析**へ渡せます。Java Mod の直接導入はできません。 |
 | CurseForge | Minecraft Bedrock のゲーム ID 78022 に属するアドオン | `.mcaddon`、`.mcpack`、`.mcworld` のみ。配布許可、利用可能状態、ゲームバージョン、導入先を確認してから既存の導入処理へ進みます。 |
 | LeviMC カタログ | LeviLamina 用ネイティブ Mod | 「LeviLamina 用 Mod カタログ」から既存の導入・更新・無効化・削除機能を使用します。 |
 
@@ -31,7 +31,7 @@ $env:CURSEFORGE_API_KEY = Read-Host 'CurseForge API key'
 4. パッケージ導入は既存のトランザクションと依存解決を使用します。ハッシュが提供される場合は、キャッシュから読み込んだ ZIP と新規ダウンロードした ZIP の両方で照合します。直接インポートのダウンロードも公開前にハッシュとサイズを照合し、進捗を表示します。失敗時は未完了のファイルを公開しません。
 5. 更新、無効化、削除は既存の「Mod」「コンテンツ」「インストール済みパッケージ」画面を使います。ゲーム起動中は変更せず、ゲームを終了してから操作してください。
 
-Fabric Bridge へ渡す場合は Modrinth の詳細から Fabric JAR を選びます。SHA-256 を確認してから解析画面へ移動します。依存 Mod は解析結果に表示しますが自動変換・自動実行しません。
+Fabric Bridge へ渡す場合は Modrinth の詳細から Fabric JAR を選びます。SHA-512 を確認してから解析画面へ移動します。依存 Mod は解析結果に表示しますが自動変換・自動実行しません。
 
 ## 確認方法
 

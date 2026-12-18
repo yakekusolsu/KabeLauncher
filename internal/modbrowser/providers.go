@@ -103,7 +103,7 @@ func (m *modrinth) Detail(ctx context.Context, id string) (Detail, error) {
 			Filename string `json:"filename"`
 			Size     int64  `json:"size"`
 			Hashes   struct {
-				SHA256 string `json:"sha256"`
+				SHA512 string `json:"sha512"`
 			} `json:"hashes"`
 		} `json:"files"`
 	}
@@ -122,16 +122,13 @@ func (m *modrinth) Detail(ctx context.Context, id string) (Detail, error) {
 					deps = append(deps, dep.ProjectID)
 				}
 			}
-			_, hashErr := hex.DecodeString(f.Hashes.SHA256)
-			fabric := contains(version.Loaders, "fabric") && strings.EqualFold(path.Ext(f.Filename), ".jar") && strings.HasPrefix(f.URL, "https://") && len(f.Hashes.SHA256) == 64 && hashErr == nil
+			_, hashErr := hex.DecodeString(f.Hashes.SHA512)
+			fabric := contains(version.Loaders, "fabric") && strings.EqualFold(path.Ext(f.Filename), ".jar") && strings.HasPrefix(f.URL, "https://") && len(f.Hashes.SHA512) == 128 && hashErr == nil
 			reason := "Java Mod は直接導入できません"
 			if fabric {
 				reason = "Bridge で静的解析可能。変換・実機動作は保証されません"
 			}
-			d.Files = append(d.Files, File{ID: version.ID, Name: f.Filename, Version: version.Number, GameVersions: version.GameVersions, Loaders: version.Loaders, Dependencies: deps, URL: f.URL, SHA256: f.Hashes.SHA256, Size: f.Size, Installable: fabric, Reason: reason})
-		}
-		if len(d.Files) >= 100 {
-			break
+			d.Files = append(d.Files, File{ID: version.ID, Name: f.Filename, Version: version.Number, GameVersions: version.GameVersions, Loaders: version.Loaders, Dependencies: deps, URL: f.URL, SHA512: f.Hashes.SHA512, Size: f.Size, Installable: fabric, Reason: reason})
 		}
 	}
 	return d, nil

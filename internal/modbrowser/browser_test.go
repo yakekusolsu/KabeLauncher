@@ -87,7 +87,7 @@ func TestModrinthDetailDependencies(t *testing.T) {
 		case "/v2/project/A1":
 			w.Write([]byte(`{"id":"A1","title":"HUD","body":"text","gallery":[{"url":"https://img.example/a.png"}]}`))
 		case "/v2/project/A1/version":
-			w.Write([]byte(`[{"id":"V1","version_number":"1.0","loaders":["fabric"],"game_versions":["1.21.1"],"dependencies":[{"project_id":"DEP","dependency_type":"required"}],"files":[{"filename":"hud.jar","url":"https://cdn.modrinth.com/hud.jar","hashes":{"sha256":"` + strings.Repeat("a", 64) + `"},"size":10}]}]`))
+			w.Write([]byte(`[{"id":"V1","version_number":"1.0","loaders":["fabric"],"game_versions":["1.21.1"],"dependencies":[{"project_id":"DEP","dependency_type":"required"}],"files":[{"filename":"hud.jar","url":"https://cdn.modrinth.com/hud.jar","hashes":{"sha512":"` + strings.Repeat("a", 128) + `"},"size":10}]}]`))
 		default:
 			http.NotFound(w, r)
 		}

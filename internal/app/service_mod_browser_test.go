@@ -2,7 +2,7 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
@@ -16,10 +16,10 @@ func TestDownloadVerifiedRollback(t *testing.T) {
 	body := []byte("fabric test JAR")
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(body) }))
 	defer s.Close()
-	h := sha256.Sum256(body)
+	h := sha512.Sum512(body)
 	want := hex.EncodeToString(h[:])
 	dest := filepath.Join(t.TempDir(), "mod.jar")
-	if err := downloadVerified(context.Background(), s.Client(), s.URL, dest, strings.Repeat("0", 64), int64(len(body))); err == nil {
+	if err := downloadVerified(context.Background(), s.Client(), s.URL, dest, strings.Repeat("0", 128), int64(len(body))); err == nil {
 		t.Fatal("hash mismatch accepted")
 	}
 	if _, err := os.Stat(dest); !os.IsNotExist(err) {

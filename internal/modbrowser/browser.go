@@ -51,7 +51,7 @@ type File struct {
 	Loaders      []string `json:"loaders"`
 	Dependencies []string `json:"dependencies"`
 	URL          string   `json:"url"`
-	SHA256       string   `json:"sha256"`
+	SHA512       string   `json:"sha512"`
 	Size         int64    `json:"size"`
 	Installable  bool     `json:"installable"`
 	Reason       string   `json:"reason"`

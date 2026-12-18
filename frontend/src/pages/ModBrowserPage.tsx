@@ -27,6 +27,7 @@ export default function ModBrowserPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [total, setTotal] = useState(0);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const [detailPage, setDetailPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [action, setAction] = useState("");
@@ -55,13 +56,13 @@ export default function ModBrowserPage() {
   const openDetail = async (item: Item) => {
     if (source === "curseforge") { navigate(routeTo.curseForgeMod(item.id)); return; }
     setError(""); setAction("詳細を読み込んでいます");
-    try { setDetail(await GetDetail(source, item.id) as Detail); }
+    try { setDetail(await GetDetail(source, item.id) as Detail); setDetailPage(1); }
     catch (e) { setError(messageOf(e)); }
     finally { setAction(""); }
   };
   const analyze = async (file: File) => {
     if (!detail) return;
-    setAction("SHA-256 を検証して JAR を準備しています"); setError("");
+    setAction("SHA-512 を検証して JAR を準備しています"); setError("");
     try { const jar = await DownloadFabricJar(detail.item.id, file.id, file.name); navigate(`${ROUTES.fabricBridge}?jar=${encodeURIComponent(jar)}`); }
     catch (e) { setError(messageOf(e)); }
     finally { setAction(""); }
@@ -97,7 +98,8 @@ export default function ModBrowserPage() {
       <p>{detail.item.summary}</p><div className="flex gap-2 overflow-x-auto">{(detail.screenshots || []).map((image,i) => <img key={i} src={image} alt={`スクリーンショット ${i+1}`} className="h-36 rounded-lg" />)}</div>
       <details><summary>説明</summary><pre className="whitespace-pre-wrap text-sm max-h-80 overflow-y-auto">{detail.description}</pre></details>
       <Button onPress={() => void Browser.OpenURL(detail.item.url)}>公式ページ</Button>
-      <h3 className="font-semibold">バージョン一覧</h3>{detail.files.map((file,i) => <div key={`${file.id}-${i}`} className="border rounded-lg p-3 flex flex-col gap-1"><div className="font-medium">{file.version} · {file.name}</div><div className="text-sm">Minecraft: {(file.gameVersions || []).join(", ")} / ローダー: {(file.loaders || []).join(", ")}</div><div className="text-sm">必須依存: {(file.dependencies || []).join(", ") || "なし"}</div><div className="text-xs">{file.reason}</div><Button isDisabled={!file.installable || !!action} onPress={() => void analyze(file)}>JAR を検証して Fabric Bridge で解析</Button></div>)}
+      <h3 className="font-semibold">バージョン一覧 ({detail.files.length} ファイル)</h3>{detail.files.slice((detailPage-1)*20,detailPage*20).map((file,i) => <div key={`${file.id}-${i}`} className="border rounded-lg p-3 flex flex-col gap-1"><div className="font-medium">{file.version} · {file.name}</div><div className="text-sm">Minecraft: {(file.gameVersions || []).join(", ")} / ローダー: {(file.loaders || []).join(", ")}</div><div className="text-sm">必須依存: {(file.dependencies || []).join(", ") || "なし"}</div><div className="text-xs">{file.reason}</div><Button isDisabled={!file.installable || !!action} onPress={() => void analyze(file)}>JAR を検証して Fabric Bridge で解析</Button></div>)}
+      <div className="flex gap-2 justify-center"><Button isDisabled={detailPage<=1} onPress={() => setDetailPage(detailPage-1)}>前へ</Button><span className="p-2">{detailPage} / {Math.max(1,Math.ceil(detail.files.length/20))}</span><Button isDisabled={detailPage*20>=detail.files.length} onPress={() => setDetailPage(detailPage+1)}>次へ</Button></div>
     </Card.Content></Card>}
   </PageContainer>;
 }
