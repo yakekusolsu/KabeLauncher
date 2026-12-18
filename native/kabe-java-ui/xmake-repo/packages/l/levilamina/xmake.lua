@@ -43,6 +43,20 @@ package("levilamina")
             ''
         }, "\n")
         io.writefile(source, includes .. original)
+        local spawner = "src/common/common/mc/world/level/BedrockSpawner.h"
+        assert(os.isfile(spawner), "LeviLamina BedrockSpawner header layout changed")
+        local spawner_header = io.readfile(spawner)
+        assert(spawner_header:find("virtual ~BedrockSpawner()", 1, true),
+               "LeviLamina BedrockSpawner destructor changed")
+        local spawner_includes = table.concat({
+            '#include "mc/world/actor/ActorSpawnRuleGroup.h"',
+            '#include "mc/world/actor/SpawnGroupData.h"',
+            '#include "mc/world/actor/registry/SpawnGroupRegistry.h"',
+            '#include "mc/world/level/chunk/EntityType.h"',
+            '#include "mc/world/level/chunk/EntityTypeCache.h"',
+            ''
+        }, "\n")
+        io.writefile(spawner, spawner_includes .. spawner_header)
         if package:config("target_type") == "client" then
             import("package.tools.xmake").install(package, {"--target_type=client"})
         else
