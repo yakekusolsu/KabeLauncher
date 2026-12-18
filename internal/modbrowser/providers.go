@@ -258,6 +258,9 @@ func cfItem(m cfMod) Item {
 	if website == "" {
 		website = m.WebsiteURL
 	}
+	if u, err := url.Parse(website); err != nil || u.Scheme != "https" || (u.Hostname() != "www.curseforge.com" && u.Hostname() != "curseforge.com") {
+		website = "https://www.curseforge.com/minecraft-bedrock/addons"
+	}
 	item := Item{ID: strconv.FormatInt(m.ID, 10), Source: "curseforge", Name: m.Name, Summary: m.Summary, Icon: m.Logo.URL, Downloads: m.DownloadCount, Updated: m.DateModified, URL: website, Kind: "bedrock-addon", Reason: "ファイルと対象インスタンスの互換性を詳細で確認してください", Categories: []string{}, Versions: []string{}}
 	if len(m.Authors) > 0 {
 		item.Author = m.Authors[0].Name

@@ -81,6 +81,19 @@ func TestErrorsAndCompatibility(t *testing.T) {
 	}
 }
 
+func TestAuthenticationAndNetworkFailures(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusUnauthorized) }))
+	b := New(s.URL, s.URL, "fixture", s.Client())
+	if _, err := b.Search(context.Background(), SearchRequest{Source: "curseforge"}); err == nil || !strings.Contains(err.Error(), "authentication") {
+		t.Fatalf("authentication error: %v", err)
+	}
+	s.Close()
+	b = New(s.URL, s.URL, "fixture", s.Client())
+	if _, err := b.Search(context.Background(), SearchRequest{Source: "modrinth"}); err == nil || !strings.Contains(err.Error(), "connection") {
+		t.Fatalf("network error: %v", err)
+	}
+}
+
 func TestModrinthDetailDependencies(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {

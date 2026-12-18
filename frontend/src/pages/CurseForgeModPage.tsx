@@ -33,7 +33,7 @@ import {
 import { cn } from "@/utils/cn";
 
 import React, { useEffect, useState, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRouteTitle } from "@/hooks/useRouteTitle";
 import { ProjectShareButton } from "@/components/ProjectShareButton";
@@ -113,6 +113,7 @@ type InstallFileInfo = { name: string; path: string; type: string };
 
 const CurseForgeModPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { refresh: refreshPackages } = useFreshResourcePackages();
   const { t } = useTranslation();
@@ -131,7 +132,8 @@ const CurseForgeModPage: React.FC = () => {
   const [files, setFiles] = useState<ModFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedGameVersion, setSelectedGameVersion] = useState<string>("all");
-  const [selectedTab, setSelectedTab] = useState<string>("description");
+  const [selectedTab, setSelectedTab] = useState<string>(searchParams.get("install") === "1" ? "files" : "description");
+  useEffect(() => { if (searchParams.get("install") === "1") setSelectedTab("files"); }, [id, searchParams]);
   const [isEntering, setIsEntering] = useState(true);
   const tabsRef = useRef<HTMLDivElement>(null);
   // readme is the README of the project's GitHub source, when it has one.
