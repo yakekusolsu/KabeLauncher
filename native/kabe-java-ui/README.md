@@ -37,7 +37,9 @@ python tools/package.py --dll <生成されたKabeJavaUI.dllのパス> --mcmod d
 python tools/package.py --config settings.example.json --dll <DLLのパス> --mcmod dist/KabeJavaUI.mcmod
 ```
 
-設定を変えた場合は .mcmod を再生成してインポートし直してください。ゲーム内の設定画面からの切り替えには未対応です。未知の設定や不正な値はエラーになります。
+壁ランチャーでは、導入済みの KabeJavaUI をインスタンス設定の「管理」から変更できます。Minecraft を終了してから HUD 設定を適用してください。変更前のファイルは Mod フォルダー内の `config/kabe-hud-backups/` に保存されます。ゲーム内での切り替えは未対応です。
+
+CLI で設定を変更する場合は .mcmod を再生成してインポートし直してください。未知の設定や不正な値はエラーになります。
 
 ## 開発と検証
 
